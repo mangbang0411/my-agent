@@ -413,6 +413,124 @@
     .card{padding:18px;}
     h1{font-size:24px;}
   }
+  /* 21st.dev 날씨 위젯 단일 HTML 포팅 */
+  .weather-widget{
+    --weather-sun:#f0b400;
+    --weather-moon:#8b6fd1;
+    --weather-cloud:#ffffff;
+    --weather-cloud-dark:#8e9bb0;
+    --weather-rain:#2f8fd8;
+    --weather-snow:#dff1ff;
+    --weather-hill:#b9d6b0;
+    --weather-hz:#c7d2e0;
+    --weather-fog:#b9c4d4;
+    --weather-heat:#ef8a3c;
+    --weather-off:#dde3ec;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    width:100%;
+    max-width:400px;
+    margin:0 auto;
+    padding:16px;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:24px;
+    box-shadow:6px 6px 0 var(--line);
+  }
+  .weather-widget__header{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+  }
+  .weather-widget__heading{
+    margin:0;
+    font-size:18px;
+    line-height:1.35;
+    color:var(--ink);
+  }
+  .weather-widget__summary{
+    margin:4px 0 0;
+    color:var(--muted);
+    font-size:13px;
+  }
+  .weather-widget__status{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    flex:0 0 auto;
+    padding-top:2px;
+    color:var(--muted);
+    font-size:12px;
+    white-space:nowrap;
+  }
+  .weather-led{
+    width:8px;
+    height:8px;
+    border-radius:50%;
+    background:#9aa8bd;
+  }
+  .weather-led.is-live{
+    background:#2f9e44;
+    box-shadow:0 0 0 3px rgba(47,158,68,.18);
+  }
+  .weather-led.is-paused{
+    background:#d0a12a;
+  }
+  .weather-widget__sky{
+    position:relative;
+    flex:none;
+    height:224px;
+    overflow:hidden;
+    border-radius:16px;
+    background:#e9eef6;
+  }
+  .weather-widget__sky svg{
+    position:absolute;
+    inset:0;
+    display:block;
+    width:100%;
+    height:100%;
+  }
+  .weather-widget__now{
+    position:absolute;
+    left:12px;
+    right:12px;
+    bottom:10px;
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:12px;
+  }
+  .weather-widget__temp{
+    font-size:32px;
+    line-height:1;
+    font-weight:700;
+    color:var(--ink);
+    font-variant-numeric:tabular-nums;
+  }
+  .weather-widget__condition{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    gap:2px;
+  }
+  .weather-widget__condition strong{
+    font-size:15px;
+    color:var(--ink);
+  }
+  .weather-widget__readout{
+    font-size:12px;
+    color:#3d485c;
+    text-align:right;
+  }
+  @media (max-width:420px){
+    .weather-widget{padding:12px;}
+    .weather-widget__sky{height:190px;}
+    .weather-widget__temp{font-size:26px;}
+    .weather-widget__readout{font-size:11px;}
+  }
 </style>
 </head>
 <body>
@@ -470,6 +588,14 @@
           <p class="meta" id="destination-meta">습도 60% · 바람 3m/s · 10:30 기준</p>
         </article>
       </div>
+    </section>
+
+    <section class="card" aria-labelledby="widget-title">
+      <div class="card-head">
+        <h2 id="widget-title">날씨 위젯</h2>
+        <span class="badge">21st.dev</span>
+      </div>
+      <div id="weather-widget"></div>
     </section>
 
     <section class="card" aria-labelledby="photos-title">
@@ -906,6 +1032,449 @@
 
   renderWeather();
   renderPhotos();
+</script>
+<script>
+(function () {
+  "use strict";
+
+  var PITCH = 8;
+  var DOT = 6;
+  var FRAME_MS = 166;
+  var SUNRISE = 7.5;
+  var SUNSET = 19.5;
+  var FULL_MOON = Date.UTC(2026, 8, 26, 16, 49);
+  var SYNODIC = 29.530589;
+  var MS_PER_DAY = 86400000;
+
+  var LAYERS = ["off", "glow", "star", "moonDark", "moon", "sun", "ray", "heat", "bird", "snow", "rain", "bolt", "cloud", "cloudDark", "fog", "wind", "hill", "hz"];
+
+  var PAINT = {
+    off: { color: "#dde3ec", opacity: 1 },
+    glow: { color: "#f0b400", opacity: 0.45 },
+    star: { color: "#8b6fd1", opacity: 1 },
+    moonDark: { color: "#8b6fd1", opacity: 0.35 },
+    moon: { color: "#8b6fd1", opacity: 1 },
+    sun: { color: "#f0b400", opacity: 1 },
+    ray: { color: "#f0b400", opacity: 0.8 },
+    heat: { color: "#ef8a3c", opacity: 0.5 },
+    bird: { color: "#b9d6b0", opacity: 1 },
+    snow: { color: "#dff1ff", opacity: 1 },
+    rain: { color: "#2f8fd8", opacity: 1 },
+    bolt: { color: "#f0b400", opacity: 1 },
+    cloud: { color: "#ffffff", opacity: 1 },
+    cloudDark: { color: "#8e9bb0", opacity: 1 },
+    fog: { color: "#b9c4d4", opacity: 0.5 },
+    wind: { color: "#8e9bb0", opacity: 1 },
+    hill: { color: "#b9d6b0", opacity: 1 },
+    hz: { color: "#c7d2e0", opacity: 1 }
+  };
+
+  var WEATHER_SKIES = {
+    clear: { birds: 2 },
+    partly: {
+      clouds: [
+        { x: 0.18, y: 0.24, size: 3 },
+        { x: 0.62, y: 0.42, size: 5 }
+      ]
+    },
+    cloud: {
+      overcast: true,
+      clouds: [
+        { x: 0.1, y: 0.24, size: 4 },
+        { x: 0.45, y: 0.4, size: 5, dark: true },
+        { x: 0.8, y: 0.2, size: 4 },
+        { x: 0.65, y: 0.62, size: 3 }
+      ]
+    },
+    drizzle: {
+      overcast: true,
+      rain: 0.3,
+      clouds: [
+        { x: 0.3, y: 0.2, size: 5 },
+        { x: 0.75, y: 0.28, size: 4 }
+      ]
+    },
+    rain: {
+      overcast: true,
+      rain: 0.6,
+      clouds: [
+        { x: 0.22, y: 0.2, size: 5, dark: true },
+        { x: 0.68, y: 0.3, size: 5, dark: true }
+      ]
+    },
+    storm: {
+      overcast: true,
+      rain: 1,
+      thunder: true,
+      wind: 0.5,
+      clouds: [
+        { x: 0.12, y: 0.18, size: 6, dark: true },
+        { x: 0.52, y: 0.24, size: 6, dark: true },
+        { x: 0.92, y: 0.14, size: 5, dark: true }
+      ]
+    },
+    snow: {
+      overcast: true,
+      snow: 0.8,
+      clouds: [
+        { x: 0.25, y: 0.14, size: 5 },
+        { x: 0.72, y: 0.2, size: 4 }
+      ]
+    },
+    sleet: {
+      overcast: true,
+      snow: 0.4,
+      rain: 0.4,
+      clouds: [
+        { x: 0.25, y: 0.16, size: 5, dark: true },
+        { x: 0.7, y: 0.22, size: 4 }
+      ]
+    },
+    mist: { mist: 0.8 },
+    windy: { wind: 0.9, clouds: [{ x: 0.4, y: 0.26, size: 3 }] },
+    heat: { heat: 1 }
+  };
+
+  function wrap(v, n) {
+    return ((v % n) + n) % n;
+  }
+
+  function clamp(v) {
+    return Math.min(1, Math.max(0, v == null ? 0 : v));
+  }
+
+  function moonAge(date) {
+    var age = ((date.getTime() - FULL_MOON) / MS_PER_DAY / SYNODIC + 0.5) % 1;
+    return age < 0 ? age + 1 : age;
+  }
+
+  function moonLit(dx, r, age) {
+    var lit = (1 - Math.cos(age * 2 * Math.PI)) / 2;
+    var nx = dx / r;
+    return age < 0.5 ? nx >= 1 - 2 * lit : nx <= -(1 - 2 * lit);
+  }
+
+  function weatherScene(cols, rows, horizon, hour, sky, tick) {
+    tick = tick || 0;
+    var grid = new Map();
+    var big = cols > 30;
+
+    function put(x, y, layer) {
+      x = Math.round(x);
+      y = Math.round(y);
+      if (x < 0 || y < 0 || x >= cols || y >= horizon) return;
+      grid.set(x + "," + y, layer);
+    }
+
+    var h = wrap(hour, 24);
+    var day = h >= SUNRISE && h <= SUNSET;
+    var td = (h - SUNRISE) / (SUNSET - SUNRISE);
+    var tn = wrap(h - SUNSET, 24) / (24 - (SUNSET - SUNRISE));
+
+    function arc(t) {
+      return [3 + t * (cols - 7), horizon - 1 - Math.sin(Math.PI * t) * (horizon - (big ? 8 : 6))];
+    }
+
+    var rain = clamp(sky.rain);
+    var snow = clamp(sky.snow);
+    var mist = clamp(sky.mist);
+    var wind = clamp(sky.wind);
+    var heat = clamp(sky.heat);
+    var dir = sky.windFrom || 1;
+    var covered = !!sky.overcast;
+
+    if (day && (td < 0.1 || td > 0.9) && !covered) {
+      for (var y = horizon - 4; y < horizon; y++) {
+        for (var x = 0; x < cols; x++) {
+          if ((x + y) % 2 === 0 && (y >= horizon - 2 || x % 4 === 0)) put(x, y, "glow");
+        }
+      }
+    }
+
+    if (!day && !covered) {
+      for (var s = 0; s < (big ? 14 : 6); s++) {
+        if (wrap(tick + s * 3, 9) !== 0) put(wrap(s * 17 + 5, cols), wrap(s * 7 + 1, horizon - 4), "star");
+      }
+    }
+
+    if (!covered) {
+      if (day) {
+        var r = big ? 3.5 : 2.6;
+        var sunPos = arc(td);
+        var sx = Math.round(sunPos[0]);
+        var sy = Math.round(sunPos[1]);
+
+        for (var dx = -4; dx <= 4; dx++) {
+          for (var dy = -4; dy <= 4; dy++) {
+            if (dx * dx + dy * dy <= r * r + 0.3) put(sx + dx, sy + dy, "sun");
+          }
+        }
+
+        var dirs = wrap(tick, 4) < 2
+          ? [[0, -1], [0, 1], [-1, 0], [1, 0]]
+          : [[-0.72, -0.72], [0.72, -0.72], [-0.72, 0.72], [0.72, 0.72]];
+
+        for (var d = 0; d < dirs.length; d++) {
+          for (var k = r + 1.6; k <= r + 2.8; k += 1) {
+            put(sx + dirs[d][0] * k, sy + dirs[d][1] * k, "ray");
+          }
+        }
+
+        for (var b = 0; b < Math.min(3, Math.round(sky.birds || 0)) && (big || b < 1); b++) {
+          var bx = wrap(Math.floor(cols * 0.55) + b * 7 + dir * Math.floor(tick / 2), cols + 4) - 2;
+          var by = (big ? 6 : 4) + b * 3;
+          var up = wrap(tick, 2) === 0 ? 1 : 0;
+          put(bx - 1, by - up, "bird");
+          put(bx, by, "bird");
+          put(bx + 1, by - up, "bird");
+        }
+      } else {
+        var moonR = big ? 3.2 : 2.3;
+        var age = sky.moonPhase == null ? 0.5 : sky.moonPhase;
+        var moonPos = arc(tn);
+        var mx = Math.round(moonPos[0]);
+        var my = Math.round(moonPos[1]);
+
+        for (var mdx = -4; mdx <= 4; mdx++) {
+          for (var mdy = -4; mdy <= 4; mdy++) {
+            if (mdx * mdx + mdy * mdy > moonR * moonR + 0.4) continue;
+            put(mx + mdx, my + mdy, moonLit(mdx, moonR, age) ? "moon" : "moonDark");
+          }
+        }
+      }
+    }
+
+    if (heat > 0) {
+      for (var hx = 1; hx < cols; hx += Math.max(2, Math.round(6 - heat * 2))) {
+        for (var hy = horizon - Math.round(3 + heat * 4); hy < horizon; hy++) {
+          if (wrap(hy + tick, 3) === 0) put(hx + wrap(hy + tick, 2), hy, "heat");
+        }
+      }
+    }
+
+    if (snow > 0) {
+      var flakes = Math.round(snow * (big ? 42 : 15));
+      for (var f = 0; f < flakes; f++) {
+        var sway = Math.round(Math.sin(tick / 3 + f)) + dir * Math.round((wind * 3 * Math.floor(tick / 2)) / 2);
+        put(wrap(f * 13 + sway, cols), wrap(f * 7 + Math.floor(tick / 2), horizon), "snow");
+      }
+    }
+
+    var drift = dir * tick * (0.25 + wind * 0.7);
+    var clouds = (sky.clouds || []).map(function (c) {
+      var w = Math.max(2, Math.round(c.size * (0.55 + (0.45 * cols) / 46)));
+      var cx = wrap(Math.round(c.x * cols + drift), cols + 2 * w + 4) - w - 2;
+      return {
+        cx: cx,
+        cy: Math.round(c.y * horizon),
+        w: w,
+        layer: c.dark ? "cloudDark" : "cloud"
+      };
+    });
+
+    if (rain > 0) {
+      var step = rain > 0.7 ? 1 : 2;
+      var fast = rain > 0.7 ? 2 : 1;
+      var gap = rain < 0.4 ? 6 : 4;
+      var slant = rain > 0.7 || wind > 0.4;
+
+      for (var ci = 0; ci < clouds.length; ci++) {
+        var cloud = clouds[ci];
+        for (var rx = cloud.cx - cloud.w + 1; rx <= cloud.cx + cloud.w - 1; rx++) {
+          if (wrap(rx, step) !== 0) continue;
+          for (var ry = cloud.cy + 2; ry < horizon; ry++) {
+            if (wrap(ry - tick * fast + rx * 3, gap) === 0) {
+              put(rx - (slant ? dir * wrap(ry, 2) : 0), ry, "rain");
+            }
+          }
+        }
+      }
+    }
+
+    if (sky.thunder && clouds.length && wrap(tick, 18) < 3 && wrap(tick, 18) !== 1) {
+      var c0 = clouds[1] || clouds[0];
+      var lx = c0.cx;
+      for (var ly = c0.cy + 2, stepIndex = 0; ly < horizon; ly++, stepIndex++) {
+        lx += wrap(stepIndex, 6) < 3 ? -1 : 1;
+        put(lx, ly, "bolt");
+        put(lx + 1, ly, "bolt");
+      }
+    }
+
+    for (var di = 0; di < clouds.length; di++) {
+      var c2 = clouds[di];
+      for (var cx2 = c2.cx - c2.w + 1; cx2 <= c2.cx + c2.w - 1; cx2++) put(cx2, c2.cy + 1, c2.layer);
+      for (var cx3 = c2.cx - c2.w; cx3 <= c2.cx + c2.w; cx3++) put(cx3, c2.cy, c2.layer);
+      for (var cx4 = c2.cx - c2.w + 1; cx4 <= c2.cx + c2.w - 2; cx4++) put(cx4, c2.cy - 1, c2.layer);
+      for (var cx5 = c2.cx - 1; cx5 <= c2.cx + 2; cx5++) put(cx5, c2.cy - 2, c2.layer);
+      put(c2.cx - c2.w + 2, c2.cy - 2, c2.layer);
+      put(c2.cx - c2.w + 3, c2.cy - 2, c2.layer);
+      put(c2.cx, c2.cy - 3, c2.layer);
+      put(c2.cx + 1, c2.cy - 3, c2.layer);
+    }
+
+    if (mist > 0) {
+      var bands = (big ? [2, 5, 8, 11] : [2, 4, 7]).slice(0, Math.max(1, Math.round(mist * (big ? 4 : 3))));
+      bands.forEach(function (d, i) {
+        var way = i % 2 ? -1 : 1;
+        for (var mx2 = 0; mx2 < cols; mx2++) {
+          if (wrap(mx2 + way * Math.floor(tick / 2) + i * 3, 9) < 5) put(mx2, horizon - d, "fog");
+        }
+      });
+    }
+
+    if (wind > 0.3) {
+      var gusts = Math.round(wind * (big ? 8 : 4));
+      for (var g = 0; g < gusts; g++) {
+        var wy = 2 + wrap(g * 5, horizon - 4);
+        var len = 3 + (g % 3);
+        var wx = dir > 0
+          ? wrap(g * 17 + tick * 2, cols + 8) - 4
+          : cols - (wrap(g * 17 + tick * 2, cols + 8) - 4) - len;
+        for (var k2 = 0; k2 < len; k2++) put(wx + k2, wy, "wind");
+        put(dir > 0 ? wx + len : wx - 1, wy - 1, "wind");
+      }
+    }
+
+    for (var hx2 = 0; hx2 < cols; hx2++) {
+      var hill = Math.max(0, Math.round(3 - Math.abs(hx2 - cols * 0.8) / 2.4)) + Math.max(0, Math.round(1.6 - Math.abs(hx2 - cols * 0.12) / 2.2));
+      for (var hy2 = horizon - hill; hy2 < horizon; hy2++) grid.set(hx2 + "," + hy2, "hill");
+      grid.set(hx2 + "," + horizon, "hz");
+    }
+
+    var out = {};
+    LAYERS.forEach(function (layer) { out[layer] = ""; });
+
+    var o = (PITCH - DOT) / 2;
+    for (var yy = 0; yy < rows; yy++) {
+      for (var xx = 0; xx < cols; xx++) {
+        var layer = grid.get(xx + "," + yy) || "off";
+        out[layer] += "M" + (xx * PITCH + o) + " " + (yy * PITCH + o) + "h" + DOT + "v" + DOT + "h-" + DOT + "Z";
+      }
+    }
+    return out;
+  }
+
+  var root = document.getElementById("weather-widget");
+  if (!root) return;
+
+  root.innerHTML =
+    '<div class="weather-widget">' +
+      '<header class="weather-widget__header">' +
+        '<div>' +
+          '<h3 class="weather-widget__heading"></h3>' +
+          '<p class="weather-widget__summary"></p>' +
+        '</div>' +
+        '<div class="weather-widget__status">' +
+          '<span class="weather-led is-live" aria-hidden="true"></span>' +
+          '<span>Live</span>' +
+          '<span class="weather-widget__clock"></span>' +
+        '</div>' +
+      '</header>' +
+      '<div class="weather-widget__sky" role="img">' +
+        '<svg aria-hidden="true" shape-rendering="crispEdges" viewBox="0 0 368 224"></svg>' +
+        '<div class="weather-widget__now">' +
+          '<span class="weather-widget__temp"></span>' +
+          '<div class="weather-widget__condition">' +
+            '<strong></strong>' +
+            '<span class="weather-widget__readout"></span>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  var placeEl = root.querySelector(".weather-widget__heading");
+  var summaryEl = root.querySelector(".weather-widget__summary");
+  var clockEl = root.querySelector(".weather-widget__clock");
+  var tempEl = root.querySelector(".weather-widget__temp");
+  var conditionEl = root.querySelector(".weather-widget__condition strong");
+  var readoutEl = root.querySelector(".weather-widget__readout");
+  var skyEl = root.querySelector(".weather-widget__sky");
+  var svgEl = root.querySelector(".weather-widget__sky svg");
+
+  var regionSelect = document.getElementById("current-location");
+  var conditionKind = { "맑음": "clear", "구름 많음": "cloud", "비": "rain" };
+  var current = null;
+  var tick = 0;
+  var timer = null;
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function parseTemp(value) {
+    var n = parseFloat(String(value).replace(/[^\d.]/g, ""));
+    return isNaN(n) ? 0 : n;
+  }
+
+  function parseHour(value) {
+    var parts = String(value).split(":");
+    return Number(parts[0]) + Number(parts[1] || 0) / 60;
+  }
+
+  function paintPaths(paths) {
+    var html = "";
+    LAYERS.forEach(function (layer) {
+      var d = paths[layer];
+      if (!d) return;
+      var paint = PAINT[layer];
+      html += '<path d="' + d + '" fill="' + paint.color + '"' + (paint.opacity < 1 ? ' opacity="' + paint.opacity + "'" : "") + "/>";
+    });
+    svgEl.innerHTML = html;
+  }
+
+  function draw() {
+    if (!current) return;
+    paintPaths(weatherScene(46, 28, 21, current.hour, current.sky, tick));
+  }
+
+  function render() {
+    if (!regionSelect) return;
+    var data = weatherData[regionSelect.value];
+    if (!data) return;
+
+    current = {
+      place: "서울 " + regionSelect.value,
+      condition: data.condition,
+      temp: parseTemp(data.temp),
+      hour: parseHour(data.time),
+      sky: WEATHER_SKIES[conditionKind[data.condition] || "cloud"],
+      readout: "습도 " + data.humidity + " · 바람 " + data.wind
+    };
+
+    placeEl.textContent = current.place;
+    summaryEl.textContent = "목업 데이터";
+    clockEl.textContent = data.time;
+    tempEl.textContent = data.temp;
+    conditionEl.textContent = data.condition;
+    readoutEl.textContent = current.readout;
+    skyEl.setAttribute("aria-label", current.place + ": " + data.condition + ", " + data.temp);
+    draw();
+  }
+
+  function loop() {
+    if (document.hidden || reduced.matches) {
+      timer = setTimeout(loop, 1000);
+      return;
+    }
+    tick += 1;
+    draw();
+    timer = setTimeout(loop, FRAME_MS);
+  }
+
+  if (regionSelect) {
+    regionSelect.addEventListener("change", render);
+  }
+
+  if (reduced.addEventListener) {
+    reduced.addEventListener("change", function () {
+      if (!reduced.matches) {
+        tick = 0;
+        draw();
+      }
+    });
+  }
+
+  render();
+  timer = setTimeout(loop, FRAME_MS);
+})();
 </script>
 </body>
 </html>
