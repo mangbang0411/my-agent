@@ -35,7 +35,7 @@ my-agent/
 
 ## 실행 방법
 
-1. `app-outputs/weather-app-prototype.html`을 브라우저로 엽니다. 외부 라이브러리 없는 단일 HTML이라 별도 설치나 빌드 없이 열 수 있습니다.
+1. [공개 주소에서 열기](https://mangbang0411.github.io/my-agent/app-outputs/weather-app-prototype.html) — `app-outputs/weather-app-prototype.html`을 브라우저로 엽니다. 외부 라이브러리 없는 단일 HTML이라 별도 설치나 빌드 없이 열 수 있습니다.
 2. 한 화면에서 위치/갈 곳 날씨, 지역 사진 필터·정렬·더보기, 좋아요/댓글, 사진 등록, 알람을 확인합니다.
 3. 현황판은 `app-outputs/index.html`, 요구사항은 `app-outputs/topic.html`에서 봅니다.
 4. 알람은 화면을 열어 둔 동안에만 울리고, 등록한 사진/좋아요/댓글은 새로 고치면 사라집니다.
