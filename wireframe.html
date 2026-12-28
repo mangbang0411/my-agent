@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>소셜 날씨 앱 와이어프레임</title>
+<style>
+  :root{
+    --bg:#f4f6fa;
+    --card:#ffffff;
+    --ink:#1e2330;
+    --muted:#5b6472;
+    --line:#dde3ec;
+    --line-strong:#b9c3d2;
+    --soft:#f7f9fc;
+    --accent:#2f5fd0;
+    --accent-soft:#e9eefe;
+    --warm:#fff4e5;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:system-ui,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    font-size:15px;
+    line-height:1.6;
+  }
+  .page{
+    max-width:1180px;
+    margin:0 auto;
+    padding:40px 24px 72px;
+  }
+  .kicker{
+    display:inline-block;
+    margin:0;
+    padding:4px 10px;
+    border-radius:999px;
+    background:var(--accent-soft);
+    color:#1d3f91;
+    font-size:12px;
+    font-weight:700;
+  }
+  h1{
+    margin:10px 0 8px;
+    font-size:30px;
+    line-height:1.3;
+    letter-spacing:-0.02em;
+  }
+  .lead{
+    max-width:860px;
+    margin:0 0 16px;
+    font-size:16px;
+  }
+  .meta{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:0 0 22px;
+    padding:0;
+    list-style:none;
+  }
+  .meta li{
+    padding:6px 12px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    background:#fff;
+    color:var(--muted);
+    font-size:13px;
+  }
+  .legend{
+    margin:0 0 8px;
+    padding:10px 14px;
+    border:1px dashed var(--line-strong);
+    border-radius:12px;
+    background:#fbfcfe;
+    color:var(--muted);
+    font-size:12px;
+  }
+  .legend strong{color:var(--ink);}
+  .swatch{
+    display:inline-block;
+    width:14px;
+    height:14px;
+    margin:0 4px 2px 2px;
+    border:1px solid var(--line-strong);
+    border-radius:4px;
+    vertical-align:-2px;
+    background:#fff;
+  }
+  .swatch.solid{background:var(--accent);border-color:var(--accent);}
+  .swatch.dashed{border-style:dashed;background:repeating-linear-gradient(45deg,#fff,#fff 3px,#e9edf4 3px,#e9edf4 6px);}
+  section{margin-top:38px;}
+  h2{
+    margin:0 0 12px;
+    font-size:21px;
+    letter-spacing:-0.01em;
+  }
+  .section-head{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:12px;
+  }
+  .tag{
+    padding:3px 9px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    background:#fff;
+    color:var(--muted);
+    font-size:12px;
+  }
+  .flow{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+    margin:0 0 10px;
+    padding:0;
+    list-style:none;
+  }
+  .flow li{
+    padding:14px 16px;
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:#fff;
+  }
+  .flow strong{
+    display:block;
+    margin-bottom:4px;
+    font-size:15px;
+  }
+  .flow span{
+    color:var(--muted);
+    font-size:13px;
+  }
+  .note{
+    margin:8px 0 0;
+    color:var(--muted);
+    font-size:13px;
+  }
+  .screen{
+    overflow:hidden;
+    border:1px solid var(--line-strong);
+    border-radius:18px;
+    background:#fff;
+    box-shadow:0 10px 30px rgba(30,35,48,.06);
+  }
+  .screen-bar{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    padding:10px 14px;
+    border-bottom:1px solid var(--line);
+    background:#eef1f6;
+  }
+  .dot{
+    width:10px;
+    height:10px;
+    border-radius:50%;
+    background:#c3cbd8;
+  }
+  .url{
+    margin-left:8px;
+    padding:2px 8px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:#fff;
+    color:#6b7688;
+    font-size:11px;
+  }
+  .screen-body{
+    padding:22px;
+  }
+  .app-head .eyebrow{
+    display:inline-block;
+    margin:0;
+    padding:3px 9px;
+    border-radius:999px;
+    background:var(--accent-soft);
+    color:#1d3f91;
+    font-size:11px;
+    font-weight:700;
+  }
+  .app-head h1{
+    margin:6px 0 4px;
+    font-size:24px;
+    line-height:1.35;
+  }
+  .subtitle{
+    margin:0 0 10px;
+    color:var(--muted);
+    font-size:13px;
+  }
+  .tip{
+    margin:0 0 16px;
+    padding:9px 12px;
+    border:1px solid #f0d7b8;
+    border-radius:10px;
+    background:var(--warm);
+    font-size:12px;
+  }
+  .card{
+    margin-top:14px;
+    padding:16px;
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:#fff;
+  }
+  .card:first-of-type{margin-top:0;}
+  .card-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:12px;
+  }
+  .card-head h2{
+    margin:0;
+    font-size:17px;
+  }
+  .badge{
+    padding:3px 8px;
+    border-radius:999px;
+    background:var(--accent-soft);
+    color:#1d3f91;
+    font-size:11px;
+    font-weight:700;
+    white-space:nowrap;
+  }
+  .badge.region{
+    background:#eef2f9;
+    color:#3a465c;
+  }
+  .controls{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-bottom:12px;
+  }
+  .field label{
+    display:block;
+    margin-bottom:5px;
+    color:var(--muted);
+    font-size:11px;
+    font-weight:700;
+  }
+  .select{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    height:36px;
+    padding:0 10px;
+    border:1px solid var(--line-strong);
+    border-radius:9px;
+    background:#fff;
+    font-size:12px;
+  }
+  .weather-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+  }
+  .weather{
+    padding:12px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:#f8faff;
+  }
+  .weather-top{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .weather-top h3{
+    margin:0;
+    font-size:13px;
+  }
+  .icon{
+    display:grid;
+    place-items:center;
+    width:34px;
+    height:34px;
+    margin-left:auto;
+    border-radius:50%;
+    background:#e9edbd;
+    font-size:16px;
+  }
+  .condition{
+    margin:8px 0 0;
+    font-size:15px;
+    font-weight:700;
+  }
+  .temp{
+    margin:0;
+    font-size:24px;
+    font-weight:700;
+    line-height:1.2;
+  }
+  .meta{
+    margin:4px 0 0;
+    color:var(--muted);
+    font-size:10px;
+  }
+  .toolbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:12px;
+  }
+  .chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .chip{
+    padding:5px 9px;
+    border:1px solid var(--line-strong);
+    border-radius:999px;
+    background:#fff;
+    color:#3a465c;
+    font-size:11px;
+  }
+  .chip.active{
+    border-color:var(--accent);
+    background:var(--accent);
+    color:#fff;
+    font-weight:700;
+  }
+  .photo-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+  }
+  .photo{
+    overflow:hidden;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:#fff;
+  }
+  .thumb{
+    display:grid;
+    place-items:center;
+    aspect-ratio:4/3;
+    color:#6b7688;
+    font-size:10px;
+  }
+  .thumb.a{background:linear-gradient(135deg,#e6ecf7,#f3e7ee);}
+  .thumb.b{background:linear-gradient(135deg,#e4efe2,#f7efd8);}
+  .thumb.c{background:linear-gradient(135deg,#e0e7ee,#e8e4ef);}
+  .thumb::after{
+    content:"사진 자리";
+    padding:3px 8px;
+    border:1px dashed var(--line-strong);
+    border-radius:999px;
+    background:rgba(255,255,255,.78);
+  }
+  .photo-body{
+    padding:9px 11px 11px;
+  }
+  .meta-row{
+    display:flex;
+    justify-content:space-between;
+    gap:8px;
+    color:var(--muted);
+    font-size:9px;
+  }
+  .caption{
+    margin:4px 0 0;
+    font-size:12px;
+    font-weight:700;
+    line-height:1.4;
+  }
+  .condition-line{
+    margin:2px 0 0;
+    color:var(--muted);
+    font-size:10px;
+  }
+  .likes{
+    margin:4px 0 0;
+    font-size:10px;
+    font-weight:700;
+  }
+  .footnote{
+    margin:10px 0 0;
+    color:var(--muted);
+    font-size:11px;
+  }
+  .phone{
+    max-width:360px;
+    margin:0 auto;
+    overflow:hidden;
+    border:1px solid var(--line-strong);
+    border-radius:24px;
+    background:#fff;
+    box-shadow:0 10px 30px rgba(30,35,48,.08);
+  }
+  .phone-notch{
+    display:flex;
+    justify-content:center;
+    align-items:flex-end;
+    height:24px;
+    background:#eef1f6;
+  }
+  .phone-notch::before{
+    content:"";
+    width:90px;
+    height:6px;
+    margin-bottom:6px;
+    border-radius:999px;
+    background:#c3cbd8;
+  }
+  .phone-body{
+    padding:18px;
+  }
+  .phone-body .app-head h1{font-size:20px;}
+  .phone-body .controls{grid-template-columns:1fr;}
+  .phone-body .weather-grid{grid-template-columns:1fr;}
+  .phone-body .photo-grid{grid-template-columns:1fr;}
+  .phone-body .card{padding:14px;}
+  .phone-body .toolbar{align-items:flex-start;}
+  .phone-body .chip{font-size:10px;padding:4px 8px;}
+  .states-table{
+    width:100%;
+    overflow:hidden;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:#fff;
+    border-collapse:collapse;
+    font-size:13px;
+  }
+  .states-table th,
+  .states-table td{
+    padding:10px 12px;
+    border-bottom:1px solid var(--line);
+    text-align:left;
+    vertical-align:top;
+  }
+  .states-table thead th{
+    background:#f2f5fa;
+    color:var(--muted);
+    font-size:12px;
+    font-weight:700;
+  }
+  .states-table tbody tr:last-child td{border-bottom:0;}
+  .notes{
+    padding:16px 18px;
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:#fff;
+  }
+  .notes ul{
+    display:grid;
+    gap:6px;
+    margin:0;
+    padding-left:20px;
+    font-size:13px;
+  }
+  footer{
+    margin-top:36px;
+    padding-top:16px;
+    border-top:1px solid var(--line);
+    color:var(--muted);
+    font-size:12px;
+  }
+  @media (max-width:820px){
+    .page{padding:28px 16px 56px;}
+    .flow{grid-template-columns:1fr;}
+    .screen-body{padding:16px;}
+    .photo-grid{grid-template-columns:repeat(2,1fr);}
+    .controls{grid-template-columns:1fr;}
+    .weather-grid{grid-template-columns:1fr;}
+  }
+  @media (max-width:520px){
+    h1{font-size:24px;}
+    .photo-grid{grid-template-columns:1fr;}
+    .states-table{font-size:12px;}
+    .states-table thead{display:none;}
+    .states-table,
+    .states-table tbody,
+    .states-table tr,
+    .states-table td{display:block;width:100%;}
+    .states-table tr{border-bottom:1px solid var(--line);}
+    .states-table td{border:0;padding:6px 0;}
+    .states-table td::before{
+      content:attr(data-label);
+      display:block;
+      margin-bottom:2px;
+      color:var(--muted);
+      font-size:11px;
+      font-weight:700;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <p class="kicker">교육 실습용 POC/MVP · 정적 목업</p>
+    <h1>소셜 날씨 앱 와이어프레임</h1>
+    <p class="lead">현재 위치와 갈 곳을 고르고, 지역 사진을 필터·정렬해 보는 화면 흐름의 설계 초안이에요. 실제 기상청 정보·사진 업로드·저장·실시간 공유는 포함하지 않았어요.</p>
+    <ul class="meta">
+      <li>기준 화면: 데스크톱 1280px, 모바일 320px</li>
+      <li>목업 데이터: 서울 강남·마포·노원 3곳 × 사진 3장 = 9장</li>
+      <li>반응형 기준: 700px 이하에서 1열 전환</li>
+    </ul>
+    <p class="legend"><span class="swatch solid"></span>선택·상호작용 요소 <span class="swatch dashed"></span>자리표시자 또는 범위 밖 메모</p>
+  </header>
+
+  <section aria-labelledby="flow-title">
+    <h2 id="flow-title">화면 흐름</h2>
+    <ol class="flow">
+      <li><strong>1. 위치 선택</strong><span>현재 위치와 갈 곳을 각각 선택해요.</span></li>
+      <li><strong>2. 날씨 확인</strong><span>두 지역의 상태·기온·습도·바람·기준 시각을 확인해요.</span></li>
+      <li><strong>3. 사진 확인</strong><span>지역 필터와 정렬로 9장 중 필요한 사진을 봐요.</span></li>
+    </ol>
+    <p class="note">사진 목록은 갈 곳을 바꿔도 그대로예요. 사진은 목적지가 아니라 지역 필터 기준으로 표시돼요.</p>
+  </section>
+
+  <section aria-labelledby="desktop-title">
+    <div class="section-head">
+      <h2 id="desktop-title">데스크톱 화면 1280px</h2>
+      <span class="tag">기본 상태</span>
+    </div>
+    <div class="screen">
+      <div class="screen-bar">
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="url">mockup.html</span>
+      </div>
+      <div class="screen-body">
+        <header class="app-head">
+          <p class="eyebrow">교육 실습용 POC/MVP · 정적 목업</p>
+          <h1>소셜 날씨 앱</h1>
+          <p class="subtitle">현재 위치와 갈 곳의 날씨를 고르고, 지역 사진 목록을 필터·정렬해 보는 목업이에요.</p>
+          <p class="tip">데모 팁: 현재 위치/갈 곳을 바꾸고, 사진의 지역 필터와 좋아요/최신 정렬을 눌러 보세요. 사진 9장은 3곳×3장이에요.</p>
+        </header>
+
+        <section class="card" aria-labelledby="weather-title">
+          <div class="card-head">
+            <h2 id="weather-title">날씨 정보</h2>
+            <span class="badge">목업 데이터</span>
+          </div>
+          <div class="controls">
+            <div class="field">
+              <label for="desktop-current">현재 위치</label>
+              <div class="select" id="desktop-current">서울 강남 <span>▾</span></div>
+            </div>
+            <div class="field">
+              <label for="desktop-destination">갈 곳</label>
+              <div class="select" id="desktop-destination">서울 마포 <span>▾</span></div>
+            </div>
+          </div>
+          <div class="weather-grid">
+            <article class="weather">
+              <div class="weather-top">
+                <h3>현재 위치</h3>
+                <span class="badge region">서울 강남</span>
+                <span class="icon" aria-hidden="true">☀</span>
+              </div>
+              <p class="condition">맑음</p>
+              <p class="temp">24°</p>
+              <p class="meta">습도 45% · 바람 2m/s · 10:30 기준</p>
+            </article>
+            <article class="weather">
+              <div class="weather-top">
+                <h3>갈 곳</h3>
+                <span class="badge region">서울 마포</span>
+                <span class="icon" aria-hidden="true">☁</span>
+              </div>
+              <p class="condition">구름 많음</p>
+              <p class="temp">22°</p>
+              <p class="meta">습도 60% · 바람 3m/s · 10:30 기준</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="desktop-photos-title">
+          <div class="card-head">
+            <h2 id="desktop-photos-title">지역 사진</h2>
+            <span class="badge">9장 표시 / 전체 9장</span>
+          </div>
+          <div class="toolbar">
+            <div class="chips" role="group" aria-label="지역 필터">
+              <span class="chip active">전체</span>
+              <span class="chip">강남</span>
+              <span class="chip">마포</span>
+              <span class="chip">노원</span>
+            </div>
+            <div class="chips" role="group" aria-label="정렬">
+              <span class="chip active">좋아요순</span>
+              <span class="chip">최신순</span>
+            </div>
+          </div>
+          <div class="photo-grid">
+            <article class="photo">
+              <div class="thumb a" aria-hidden="true"></div>
+              <div class="photo-body">
+                <div class="meta-row"><span>강남</span><time datetime="2026-12-22T09:10:00">12-22 09:10</time></div>
+                <p class="caption">햇살 좋은 한강 산책</p>
+                <p class="condition-line">맑음</p>
+                <p class="likes">♥ 18</p>
+              </div>
+            </article>
+            <article class="photo">
+              <div class="thumb a" aria-hidden="true"></div>
+              <div class="photo-body">
+                <div class="meta-row"><span>강남</span><time datetime="2026-12-22T08:40:00">12-22 08:40</time></div>
+                <p class="caption">카페 창가 오후</p>
+                <p class="condition-line">맑음</p>
+                <p class="likes">♥ 9</p>
+              </div>
+            </article>
+            <article class="photo">
+              <div class="thumb b" aria-hidden="true"></div>
+              <div class="photo-body">
+                <div class="meta-row"><span>마포</span><time datetime="2026-12-22T10:05:00">12-22 10:05</time></div>
+                <p class="caption">여의도 공원 노을</p>
+                <p class="condition-line">구름 많음</p>
+                <p class="likes">♥ 22</p>
+              </div>
+            </article>
+            <article class="photo">
+              <div class="thumb b" aria-hidden="true"></div>
+              <div class="photo-body">
+                <div class="meta-row"><span>마포</span><time datetime="2026-12-22T07:50:00">12-22 07:50</time></div>
+                <p class="caption">골목 카페</p>
+                <p class="condition-line">구름 많음</p>
+                <p class="likes">♥ 7</p>
+              </div>
+            </article>
+            <article class="photo">
+              <div class="thumb c" aria-hidden="true"></div>
+              <div class="photo-body">
+                <div class="meta-row"><span>노원</span><time datetime="2026-12-22T09:45:00">12-22 09:45</time></div>
+                <p class="caption">비 오는 동네</p>
+                <p class="condition-line">비</p>
+                <p class="likes">♥ 16</p>
+              </div>
+            </article>
+            <article class="photo">
+              <div class="thumb c" aria-hidden="true"></div>
+              <div class="photo-body">
+                <div class="meta-row"><span>노원</span><time datetime="2026-12-22T08:15:00">12-22 08:15</time></div>
+                <p class="caption">우산 쓴 아침</p>
+                <p class="condition-line">비</p>
+                <p class="likes">♥ 5</p>
+              </div>
+            </article>
+          </div>
+          <p class="footnote">사진 카드 9장이 같은 형식으로 반복돼요. 위에는 6장 예시만 보여 주세요.</p>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="mobile-title">
+    <div class="section-head">
+      <h2 id="mobile-title">모바일 화면 320px</h2>
+      <span class="tag">한 열 전환</span>
+    </div>
+    <div class="phone">
+      <div class="phone-notch" aria-hidden="true"></div>
+      <div class="phone-body">
+        <header class="app-head">
+          <p class="eyebrow">교육 실습용 POC/MVP · 정적 목업</p>
+          <h1>소셜 날씨 앱</h1>
+          <p class="subtitle">현재 위치와 갈 곳의 날씨를 고르고, 지역 사진을 필터·정렬해 보는 목업이에요.</p>
+          <p class="tip">사진 9장은 3곳×3장이에요.</p>
+        </header>
+
+        <section class="card" aria-labelledby="mobile-weather-title">
+          <div class="card-head">
+            <h2 id="mobile-weather-title">날씨 정보</h2>
+            <span class="badge">목업 데이터</span>
+          </div>
+          <div class="controls">
+            <div class="field">
+              <label for="mobile-current">현재 위치</label>
+              <div class="select" id="mobile-current">서울 강남 <span>▾</span></div>
+            </div>
+            <div class="field">
+              <label for="mobile-destination">갈 곳</label>
+              <div class="select" id="mobile-destination">서울 마포 <span>▾</span></div>
+            </div>
+          </div>
+          <div class="weather-grid">
+            <article class="weather">
+              <div class="weather-top">
+                <h3>현재 위치</h3>
+                <span class="badge region">서울 강남</span>
+                <span class="icon" aria-hidden="true">☀</span>
+              </div>
+              <p class="condition">맑음</p>
+              <p class="temp">24°</p>
+              <p class="meta">습도 45% · 바람 2m/s · 10:30 기준</p>
+            </article>
+            <article class="weather">
+              <div class="weather-top">
+                <h3>갈 곳</h3>
+                <span class="badge region">서울 마포</span>
+                <span class="icon" aria-hidden="true">☁</span>
+              </div>
+              <p class="condition">구름 많음</p>
+              <p class="temp">22°</p>
+              <p class="meta">습도 60% · 바람 3m/s · 10:30 기준</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="mobile-photos-title">
+          <div class="card-head">
+            <h2 id="mobile-photos-title">지역 사진</h2>
+            <span class="badge">9장 / 전체 9장</span>
+          </div>
+          <div class="toolbar">
+            <div class="chips" role="group" aria-label="지역 필터">
+              <span class="chip active">전체</span>
+              <span class="chip">강남</span>
+              <span class="chip">마포</span>
+              <span class="chip">노원</span>
+            </div>
+            <div class="chips" role="group" aria-label="정렬">
+              <span class="chip active">좋아요순</span>
+              <span class="chip">최신순</span>
+            </div>
+          </div>
+          <div class="photo-grid">
+            <article class="photo">
+              <div class="thumb a" aria-hidden="true"></div>
+              <div class="photo-body">
+                <div class="meta-row"><span>강남</span><time datetime="2026-12-22T09:10:00">12-22 09:10</time></div>
+                <p class="caption">햇살 좋은 한강 산책</p>
+                <p class="condition-line">맑음</p>
+                <p class="likes">♥ 18</p>
+              </div>
+            </article>
+            <article class="photo">
+              <div class="thumb b" aria-hidden="true"></div>
+              <div class="photo-body">
+                <div class="meta-row"><span>마포</span><time datetime="2026-12-22T10:05:00">12-22 10:05</time></div>
+                <p class="caption">여의도 공원 노을</p>
+                <p class="condition-line">구름 많음</p>
+                <p class="likes">♥ 22</p>
+              </div>
+            </article>
+            <article class="photo">
+              <div class="thumb c" aria-hidden="true"></div>
+              <div class="photo-body">
+                <div class="meta-row"><span>노원</span><time datetime="2026-12-22T09:45:00">12-22 09:45</time></div>
+                <p class="caption">비 오는 동네</p>
+                <p class="condition-line">비</p>
+                <p class="likes">♥ 16</p>
+              </div>
+            </article>
+          </div>
+          <p class="footnote">같은 카드 형식이 9장까지 반복돼요.</p>
+        </section>
+      </div>
+    </div>
+    <p class="note">700px 이하에서 선택 영역과 날씨 카드가 1열로 바뀌어요. 사진 그리드는 좁은 폭에서 한 열로 놓고, 약 300px 미만에서 가로 넘침이 생기지 않도록 <code>minmax(min(220px, 100%), 1fr)</code> 적용을 제안해요.</p>
+  </section>
+
+  <section aria-labelledby="states-title">
+    <div class="section-head">
+      <h2 id="states-title">상태와 예외</h2>
+      <span class="tag">목업 기준</span>
+    </div>
+    <table class="states-table">
+      <caption class="visually-hidden" hidden>화면 상태와 예외</caption>
+      <thead>
+        <tr>
+          <th scope="col">상태</th>
+          <th scope="col">화면</th>
+          <th scope="col">메모</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td data-label="상태">기본</td>
+          <td data-label="화면">전체 · 좋아요순, 9장</td>
+          <td data-label="메모">가장 먼저 보는 화면이에요.</td>
+        </tr>
+        <tr>
+          <td data-label="상태">지역 필터</td>
+          <td data-label="화면">강남/마포/노원 선택 시 3장</td>
+          <td data-label="메모">버튼이 선택된 상태로 바뀌어요.</td>
+        </tr>
+        <tr>
+          <td data-label="상태">정렬</td>
+          <td data-label="화면">최신순 선택 시 최신 사진부터</td>
+          <td data-label="메모">좋아요순과 순서가 달라져요.</td>
+        </tr>
+        <tr>
+          <td data-label="상태">빈 상태</td>
+          <td data-label="화면">이 지역에는 사진이 없어요</td>
+          <td data-label="메모">현재 데이터는 각 지역 3장이라 실제로는 보이지 않는 방어 화면이에요.</td>
+        </tr>
+        <tr>
+          <td data-label="상태">JavaScript 없음</td>
+          <td data-label="화면">이 목업은 JavaScript가 필요해요</td>
+          <td data-label="메모">사진 목록은 JS로 그려서 없으면 보이지 않아요.</td>
+        </tr>
+        <tr>
+          <td data-label="상태">로딩/오류/업로드</td>
+          <td data-label="화면">표시하지 않음</td>
+          <td data-label="메모">목업 범위 밖이에요. 실제 API/업로드/저장은 제외예요.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="notes-title">
+    <div class="section-head">
+      <h2 id="notes-title">설계 메모와 가정</h2>
+    </div>
+    <div class="notes">
+      <ul>
+        <li>날씨 카드 두 장은 현재 위치와 갈 곳을 각각 보여 주고, 사진 카드는 지역과 무관하게 같은 형식을 써요.</li>
+        <li>필터·정렬은 버튼 선택 상태(<code>aria-pressed</code>)와 결과 개수 안내(<code>aria-live</code>)로 상태를 알려 줘요.</li>
+        <li>정렬 변경도 스크린리더에 알려 주는 안내가 지금은 없어서 추가가 필요해요.</li>
+        <li>버튼 높이는 약 40px로 모바일 권장 44px에 조금 못 미치고, 사진 그리드는 약 300px 미만에서 가로 넘침 위험이 있어요.</li>
+        <li>날씨를 통한 알람은 현재 목업 흐름에 없어요. 제외 범위인지 화면 추가인지 팀 확인이 필요해요.</li>
+        <li>회색 박스는 자리표시자이고, 실제 사진·기상청 데이터·계정은 없어요.</li>
+        <li>알람·실시간 공유·업로드/저장·모더레이션·배포는 이 와이어프레임의 범위 밖이에요.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <p>이 문서는 정적 목업의 화면 설계 초안이에요. 실제 API/업로드/저장은 범위 밖이에요.</p>
+  </footer>
+</div>
+</body>
+</html>

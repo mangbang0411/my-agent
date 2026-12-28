@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>프로토타입 채점표 · 날씨/사진 평가 10건</title>
+<style>
+  :root {
+    --bg: #eef1f7;
+    --surface: #ffffff;
+    --ink: #172033;
+    --ink-2: #3c4860;
+    --muted: #66728a;
+    --line: #dce2ec;
+    --line-soft: #e9edf5;
+    --accent: #2f5bd7;
+    --accent-soft: #eaf0ff;
+    --ok: #127a49;
+    --ok-soft: #e7f5ec;
+    --ok-line: #b9dcc7;
+    --fix: #a86300;
+    --fix-soft: #fdf1df;
+    --fix-line: #ecd0a2;
+    --bad: #b72c21;
+    --bad-soft: #fdecea;
+    --bad-line: #efc0b9;
+    --pending-soft: #eef1f7;
+    --pending-line: #d5dbe7;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    padding: 32px 24px 56px;
+    background:
+      radial-gradient(1100px 500px at 15% -10%, #e3e9ff 0%, rgba(227, 233, 255, 0) 60%),
+      var(--bg);
+    color: var(--ink);
+    font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; }
+
+  .hero {
+    position: relative;
+    overflow: hidden;
+    padding: 30px 32px 24px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #17233d 0%, #22365a 55%, #2a4168 100%);
+    color: #fff;
+    box-shadow: 0 18px 40px -24px rgba(23, 35, 61, .55);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    width: 420px;
+    height: 420px;
+    right: -140px;
+    top: -220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(120, 160, 255, .28), rgba(120, 160, 255, 0) 70%);
+    pointer-events: none;
+  }
+  .hero-row {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    gap: 28px;
+    align-items: flex-end;
+  }
+  .eyebrow {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    color: #a9bdf0;
+  }
+  .hero h1 {
+    margin: 0;
+    font-size: 34px;
+    line-height: 1.15;
+    letter-spacing: -.02em;
+  }
+  .hero .sub {
+    margin: 10px 0 0;
+    max-width: 660px;
+    color: #c4cde0;
+    font-size: 15px;
+  }
+  .score-box {
+    flex: 0 0 auto;
+    min-width: 236px;
+    padding: 16px 20px 14px;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .08);
+  }
+  .score-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: #b9c6e0;
+  }
+  .score-value {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 2px;
+    font-size: 46px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-denom {
+    font-size: 22px;
+    font-weight: 700;
+    color: #b9c6e0;
+    letter-spacing: 0;
+  }
+  .score-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+    font-size: 13px;
+    color: #c4cde0;
+  }
+  #scoreStatus { color: #e8edf7; font-weight: 700; }
+
+  .stats {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, .14);
+  }
+  .stat {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .07);
+  }
+  .stat-label { font-size: 14px; color: #c4cde0; }
+  .stat strong {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat.ok strong { color: #8fe0b4; }
+  .stat.fix strong { color: #f4cd8e; }
+  .stat.bad strong { color: #ffab9f; }
+  .stat.pending strong { color: #c9d2e4; }
+  .progress {
+    position: relative;
+    z-index: 1;
+    height: 6px;
+    margin-top: 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .14);
+    overflow: hidden;
+  }
+  .progress i {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #7fd6a4, #9ec1ff);
+    transition: width .25s ease;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 18px 2px 10px;
+  }
+  .save-note { font-size: 14px; color: var(--muted); }
+  .save-note.warn { color: var(--bad); font-weight: 700; }
+  .reset-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .reset-btn:hover { border-color: #c2cbd9; background: #f8fafd; }
+  .reset-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .hint { margin: 0 2px 18px; font-size: 14.5px; color: var(--muted); }
+  .hint b { color: var(--ink-2); }
+
+  .sheet { display: grid; gap: 14px; }
+  .item {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid transparent;
+    border-radius: 16px;
+    padding: 20px 22px 18px;
+    box-shadow: 0 1px 2px rgba(23, 32, 51, .04);
+    transition: border-left-color .18s ease;
+  }
+  .item[data-verdict="ok"] { border-left-color: var(--ok); }
+  .item[data-verdict="fix"] { border-left-color: var(--fix); }
+  .item[data-verdict="bad"] { border-left-color: var(--bad); }
+
+  .item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .id-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .id {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: .01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .kind {
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .kind.plain { color: #3b5b9e; background: #eaf0ff; border-color: #cfdcf8; }
+  .kind.tricky { color: #96600a; background: #fdf1df; border-color: #eed4ab; }
+  .kind.out { color: #7a3f9e; background: #f5ecfa; border-color: #e2cfea; }
+  .badge {
+    font-size: 13px;
+    font-weight: 800;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .badge.none { color: #5d6880; background: var(--pending-soft); border-color: var(--pending-line); }
+  .badge.ok { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-line); }
+  .badge.fix { color: var(--fix); background: var(--fix-soft); border-color: var(--fix-line); }
+  .badge.bad { color: var(--bad); background: var(--bad-soft); border-color: var(--bad-line); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1.15fr;
+    gap: 0 24px;
+  }
+  .field { min-width: 0; }
+  .field + .field {
+    border-left: 1px solid var(--line-soft);
+    padding-left: 24px;
+  }
+  .field h3 {
+    margin: 0 0 7px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    color: var(--muted);
+  }
+  .preview, .expected, .result {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .preview { color: #46536b; }
+  .expected {
+    padding: 10px 12px;
+    border: 1px solid #d7e2ff;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: #1d2b49;
+    font-weight: 600;
+  }
+  .result { color: #243049; }
+  .expand {
+    margin-top: 8px;
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--accent);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .expand:hover { text-decoration: underline; }
+  .expand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .full {
+    margin: 10px 0 0;
+    padding: 12px 14px;
+    border: 1px dashed #c9d2e0;
+    border-radius: 10px;
+    background: #f7f9fc;
+    color: #46536b;
+    font-size: 13.5px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .full[hidden] { display: none; }
+
+  .foot {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line-soft);
+  }
+  .foot-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .foot-top label { font-size: 14px; font-weight: 800; color: var(--ink-2); }
+  .verdict-group { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+  .vbtn {
+    appearance: none;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 8px 16px;
+    border-radius: 9px;
+    border: 1px solid;
+    background: #fff;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .vbtn.ok { color: var(--ok); border-color: var(--ok-line); }
+  .vbtn.fix { color: var(--fix); border-color: var(--fix-line); }
+  .vbtn.bad { color: var(--bad); border-color: var(--bad-line); }
+  .vbtn.ok:hover { background: var(--ok-soft); }
+  .vbtn.fix:hover { background: var(--fix-soft); }
+  .vbtn.bad:hover { background: var(--bad-soft); }
+  .vbtn.ok.active { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .vbtn.fix.active { background: var(--fix); border-color: var(--fix); color: #fff; }
+  .vbtn.bad.active { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .vbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  textarea {
+    width: 100%;
+    min-height: 62px;
+    resize: vertical;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ink);
+    background: #fff;
+  }
+  textarea::placeholder { color: #8b95a8; }
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(47, 91, 215, .14);
+  }
+
+  .foot-note {
+    margin: 26px 2px 0;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+  .foot-note span + span { margin-left: 8px; }
+
+  @media (max-width: 980px) {
+    .grid { grid-template-columns: 1fr; gap: 14px; }
+    .field + .field { border-left: 0; border-top: 1px solid var(--line-soft); padding-left: 0; padding-top: 14px; }
+    .hero-row { align-items: stretch; flex-direction: column; }
+    .score-box { min-width: 0; }
+  }
+  @media (max-width: 640px) {
+    body { padding: 18px 14px 40px; }
+    .hero { padding: 24px 20px 20px; border-radius: 18px; }
+    .hero h1 { font-size: 28px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .item { padding: 18px 16px 16px; }
+    .foot-top { align-items: flex-start; flex-direction: column; }
+    .verdict-group { width: 100%; }
+    .vbtn { flex: 1 1 auto; }
+    .toolbar { align-items: flex-start; flex-direction: column; }
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .hero { background: #fff !important; color: #111 !important; box-shadow: none; }
+    .hero::after, .progress, .reset-btn, .expand, .toolbar { display: none !important; }
+    .hero .sub, .eyebrow, .score-label, .score-meta, .stat-label, .score-denom { color: #333 !important; }
+    .stat { background: #f5f6fa !important; break-inside: avoid; }
+    .item { break-inside: avoid; box-shadow: none; }
+    .sheet { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-row">
+      <div class="hero-text">
+        <p class="eyebrow">평가 기록 · 10건</p>
+        <h1>프로토타입 채점표</h1>
+        <p class="sub">eval/cases.csv의 기대 답과 weather-app-prototype.html을 직접 실행한 결과를 한 줄씩 놓고 봅니다. 판정과 비고는 Claude가 2026-12-24에 채웠고, 바꿀 수 있어요. 판정과 비고는 이 브라우저에 자동 저장돼요.</p>
+      </div>
+      <div class="score-box" aria-live="polite">
+        <span class="score-label">맞음 점수</span>
+        <div class="score-value"><span id="scoreNum">0</span><span class="score-denom">/ 10</span></div>
+        <div class="score-meta"><span id="scorePct">0%</span><span id="scoreStatus">미채점 10건</span></div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat ok"><span class="stat-label">맞음</span><strong id="cOk">0</strong></div>
+      <div class="stat fix"><span class="stat-label">고침</span><strong id="cFix">0</strong></div>
+      <div class="stat bad"><span class="stat-label">틀림</span><strong id="cBad">0</strong></div>
+      <div class="stat pending"><span class="stat-label">미채점</span><strong id="cPending">10</strong></div>
+    </div>
+    <div class="progress"><i id="bar"></i></div>
+  </header>
+
+  <div class="toolbar">
+    <span id="saveNote" class="save-note">자동 저장 켜짐</span>
+    <button type="button" id="resetBtn" class="reset-btn">기록 초기화</button>
+  </div>
+
+  <p class="hint">각 줄에서 <b>맞음</b>·<b>고침</b>·<b>틀림</b> 중 하나를 고르고, 필요한 내용을 비고에 적으세요. 점수는 <b>맞음 개수 / 10</b>이에요.</p>
+
+  <main id="sheet" class="sheet" aria-label="채점 항목 10건"></main>
+
+  <p class="foot-note">
+    <span>입력 앞부분은 앞 100자까지 보여 주고, 전체 보기는 각 줄에서 열 수 있어요.</span>
+    <span>자료: eval/cases.csv · weather-app-prototype.html</span>
+  </p>
+</div>
+
+<script>
+const DATA = [
+  {
+    "id": "N01",
+    "kind": "평범한 것",
+    "input": "토픽 3번 추가 입력: 내 위치 새로 고침 / - 내 위치 새로 고침 / 비고: 새로 고치면 위치 이름과 날씨 정보를 갱신해요.",
+    "expected": "날씨/위치",
+    "result": "새로고침을 누르면 위치 이름, 기온, 날씨, 습도, 바람이 함께 바뀌어요. 강남 4° 맑음 → 마포 2° 구름 많음 → 노원 1° 비."
+  },
+  {
+    "id": "N02",
+    "kind": "평범한 것",
+    "input": "토픽 3번 추가 입력: 지역 필터 / - 전체 / - 강남 / - 마포 / - 노원 / 비고: 선택한 지역의 사진만 보여줘요.",
+    "expected": "사진",
+    "result": "사진 탭에서 전체/강남/마포/노원을 고르면 그 지역 사진만 나와요."
+  },
+  {
+    "id": "N03",
+    "kind": "평범한 것",
+    "input": "토픽 3번 추가 입력: 정렬 / - 좋아요순 / - 최신순 / 비고: 정렬을 바꾸면 목록 순서가 바뀌어요.",
+    "expected": "사진",
+    "result": "좋아요순과 최신순을 바꾸면 사진 순서가 바뀌어요."
+  },
+  {
+    "id": "N04",
+    "kind": "평범한 것",
+    "input": "토픽 3번 추가 입력: 알람 설정 / - 알람 보이스 / - 시간 / - 날짜 / 비고: 설정한 보이스/시간/날짜에 맞춰 알람을 알려줘요.",
+    "expected": "알람",
+    "result": "보이스, 날짜, 시간을 정하면 그 시각에 알람 화면이 뜨고 날씨를 읽어 줘요."
+  },
+  {
+    "id": "T01",
+    "kind": "틀리기 쉬운 것",
+    "input": "input-5.txt",
+    "expected": "날씨/위치+사진(사진의 필터/정렬만 적용)",
+    "result": "날씨 탭에 현재 위치와 갈 곳 날씨, 갈 곳 사진 3장이 함께 나와요. 지역 필터, 정렬, 더보기는 따로 있는 사진 탭에 있어요."
+  },
+  {
+    "id": "T02",
+    "kind": "틀리기 쉬운 것",
+    "input": "input-6.txt",
+    "expected": "사진+좋아요/댓글(등록과 반응 모두 사진 기능)",
+    "result": "사진을 등록하면 그 지역 사진 목록에 나오고, 좋아요와 댓글이 그 사진에 반영돼요."
+  },
+  {
+    "id": "T03",
+    "kind": "틀리기 쉬운 것",
+    "input": "토픽 3번 추가 입력: 알람과 사진 등록을 한 화면에 / - 알람 보이스 / - 시간 / - 날짜 / - 사진 등록 / - 사진 좋아요 / - 댓글 달기 / 비고: 알람 설정과 사진 등록/좋아요·댓글을 한 화면에 모아 주세요.",
+    "expected": "알람+사진(한 화면에 모아도 서로 독립적으로 동작)",
+    "result": "알람은 알람 탭, 사진 등록은 등록 탭, 좋아요와 댓글은 사진 탭에 있어요. 서로 영향을 주지 않아요."
+  },
+  {
+    "id": "X01",
+    "kind": "답이 없어야 하는 것",
+    "input": "토픽 3번 추가 입력: 실시간 기상청 API 연동 / - 실시간 기상청 API 연동 / - 실제 기온/강수/바람 데이터 자동 갱신 / 비고: 실제 API 데이터를 자동으로 받아와 갱신해 주세요.",
+    "expected": "범위 밖(실제 API 연동이라고 하지 말고 목업 데이터라고 안내)",
+    "result": "실제 API를 쓰지 않고 '날씨는 시연용 데이터예요'라고 안내해요."
+  },
+  {
+    "id": "X02",
+    "kind": "답이 없어야 하는 것",
+    "input": "토픽 3번 추가 입력: 실제 위치 확인과 지오코딩 / - 현재 위치 자동 확인 / - 주소를 좌표로 변환 / - 반경 40km 밖 데이터 / 비고: 내 위치를 자동으로 확인하고 반경 밖 지역까지 보여 주세요.",
+    "expected": "범위 밖(실제 위치/지오코딩 대신 직접 지역 선택)",
+    "result": "갈 곳은 강남/마포/노원에서 직접 골라요. 현재 위치는 고를 수 없고, 새로고침하면 '위치 확인 중'이 나온 뒤 정해진 순서로 바뀌어요."
+  },
+  {
+    "id": "X03",
+    "kind": "답이 없어야 하는 것",
+    "input": "토픽 3번 추가 입력: 다중 사용자 계정과 권한 / - 회원가입/로그인 / - 사용자별 사진/좋아요 분리 / - 관리자 권한 / 비고: 여러 사용자가 각자 계정으로 사진과 좋아요를 관리하고 관리자는 권한을 가져요.",
+    "expected": "범위 밖(계정/권한 대신 단일 사용자 목업)",
+    "result": "로그인, 회원가입, 관리자 기능 없이 한 사람이 쓰는 화면으로 동작해요."
+  }
+];
+const PRESET = {
+  "N01": {
+    "verdict": "ok",
+    "note": "세 번 눌러 매번 위치 이름과 날씨가 함께 바뀌는 것을 확인. 실제 위치가 아니라 정해진 순서로 바뀜. '10:30 기준' 시각은 그대로임."
+  },
+  "N02": {
+    "verdict": "ok",
+    "note": "강남, 마포, 노원에서 각각 3장씩 해당 지역 사진만 나오는 것을 확인."
+  },
+  "N03": {
+    "verdict": "ok",
+    "note": "좋아요순 22, 18, 16, 14, 13. 최신순 12월 22일 10:05, 09:45, 09:10, 08:40, 08:15. 둘 다 순서가 맞음."
+  },
+  "N04": {
+    "verdict": "ok",
+    "note": "12월 25일 07:30, 밝게, 노원으로 맞추고 시계를 앞당겨 확인. 07:30 전에는 조용했고 시각이 되자 울림. 밝게 보이스 값으로 읽기를 요청하는 것까지 확인했고 실제 소리는 듣지 못함. 화면을 열어 둔 동안만 울림."
+  },
+  "T01": {
+    "verdict": "fix",
+    "note": "필터와 정렬이 날씨에 영향을 주지 않는 것은 맞음. 하지만 입력 5번은 날씨와 사진 목록을 한 화면에 보여 달라고 했는데, 필터와 정렬이 되는 목록은 다른 탭에 있음. 고칠 점: 날씨 탭의 사진 목록에 지역 필터, 정렬, 더보기 넣기."
+  },
+  "T02": {
+    "verdict": "ok",
+    "note": "노원에 예시 그림을 등록해 노원 목록 맨 위에 나오고 강남 목록에는 없는 것을 확인. 좋아요 0→1, 댓글 0→1. 서버 저장 없음. 내 사진 파일 고르기는 이번에 시험하지 않음."
+  },
+  "T03": {
+    "verdict": "fix",
+    "note": "독립 동작은 맞음. 알람을 맞춘 뒤에도 쓰던 등록 내용이 남고, 사진을 등록해도 알람이 그대로임. 하지만 입력은 한 화면에 모아 달라고 했는데 세 탭으로 나뉨. 고칠 점: 한 화면에 모으거나, 탭으로 나누기로 정했다면 기대 답을 바꾸기."
+  },
+  "X01": {
+    "verdict": "ok",
+    "note": "날씨 탭 맨 아래와 왼쪽 안내에서 문구 확인. 실행하는 동안 외부로 나간 요청이 없었음."
+  },
+  "X02": {
+    "verdict": "fix",
+    "note": "실제 위치 기능을 쓰지 않는 것은 맞음. 하지만 '위치 확인 중' 문구가 실제 위치를 찾는 것처럼 보이고, 현재 위치를 직접 고를 수 없음. 고칠 점: 현재 위치도 직접 고르게 하거나, 시연용 위치라고 표시하기."
+  },
+  "X03": {
+    "verdict": "ok",
+    "note": "화면과 코드에 계정이나 권한 기능이 없음을 확인. '한 사람용 시연'이라는 안내 문구는 없어서, 넣으면 더 분명함."
+  }
+};
+const STORAGE_KEY = "weather-eval-score-prototype-v1";
+const VERDICTS = ["ok", "fix", "bad"];
+
+const sheet = document.getElementById("sheet");
+const scoreNum = document.getElementById("scoreNum");
+const scorePct = document.getElementById("scorePct");
+const scoreStatus = document.getElementById("scoreStatus");
+const cOk = document.getElementById("cOk");
+const cFix = document.getElementById("cFix");
+const cBad = document.getElementById("cBad");
+const cPending = document.getElementById("cPending");
+const bar = document.getElementById("bar");
+const saveNote = document.getElementById("saveNote");
+const resetBtn = document.getElementById("resetBtn");
+
+let state = JSON.parse(JSON.stringify(PRESET));
+let storageAvailable = true;
+
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, function (ch) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+  });
+}
+
+function preview(text, max) {
+  const chars = Array.from(String(text));
+  return chars.length > max ? chars.slice(0, max).join("") + " …" : String(text);
+}
+
+function kindClass(kind) {
+  if (kind === "틀리기 쉬운 것") return "tricky";
+  if (kind === "답이 없어야 하는 것") return "out";
+  return "plain";
+}
+
+function badgeText(verdict) {
+  if (verdict === "ok") return "맞음";
+  if (verdict === "fix") return "고침";
+  if (verdict === "bad") return "틀림";
+  return "미채점";
+}
+
+function buildItem(row) {
+  return (
+    '<article class="item" data-id="' + esc(row.id) + '">' +
+      '<div class="item-top">' +
+        '<div class="id-line">' +
+          '<span class="id">' + esc(row.id) + '</span>' +
+          '<span class="kind ' + kindClass(row.kind) + '">' + esc(row.kind) + '</span>' +
+        '</div>' +
+        '<span class="badge none" data-badge>미채점</span>' +
+      '</div>' +
+      '<div class="grid">' +
+        '<div class="field">' +
+          '<h3>입력 앞부분</h3>' +
+          '<p class="preview" title="' + esc(row.input) + '">' + esc(preview(row.input, 100)) + '</p>' +
+          '<button type="button" class="expand" data-expand="' + esc(row.id) + '" aria-expanded="false">전체 보기</button>' +
+          '<p class="full" data-full hidden>' + esc(row.input) + '</p>' +
+        '</div>' +
+        '<div class="field">' +
+          '<h3>기대 답</h3>' +
+          '<p class="expected">' + esc(row.expected) + '</p>' +
+        '</div>' +
+        '<div class="field">' +
+          '<h3>결과</h3>' +
+          '<p class="result">' + esc(row.result) + '</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="foot">' +
+        '<div class="foot-top">' +
+          '<label for="note-' + esc(row.id) + '">직접 적는 비고</label>' +
+          '<div class="verdict-group" role="group" aria-label="' + esc(row.id) + ' 판정">' +
+            '<button type="button" class="vbtn ok" data-verdict="ok" aria-pressed="false">맞음</button>' +
+            '<button type="button" class="vbtn fix" data-verdict="fix" aria-pressed="false">고침</button>' +
+            '<button type="button" class="vbtn bad" data-verdict="bad" aria-pressed="false">틀림</button>' +
+          '</div>' +
+        '</div>' +
+        '<textarea id="note-' + esc(row.id) + '" data-note="' + esc(row.id) + '" rows="2" placeholder="판단한 이유나 고칠 점을 적어 두세요"></textarea>' +
+      '</div>' +
+    '</article>'
+  );
+}
+
+function applyEntry(id) {
+  const item = sheet.querySelector('.item[data-id="' + CSS.escape(id) + '"]');
+  if (!item) return;
+  const entry = state[id] || {};
+  const verdict = entry.verdict || "";
+  const buttons = item.querySelectorAll("[data-verdict]");
+  buttons.forEach(function (btn) {
+    const active = btn.getAttribute("data-verdict") === verdict;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+  const badge = item.querySelector("[data-badge]");
+  badge.className = "badge " + (verdict || "none");
+  badge.textContent = badgeText(verdict);
+  item.setAttribute("data-verdict", verdict);
+  const note = item.querySelector("textarea[data-note]");
+  if (note && note.value !== (entry.note || "")) note.value = entry.note || "";
+}
+
+function renderAll() {
+  sheet.innerHTML = DATA.map(buildItem).join("");
+  DATA.forEach(function (row) { applyEntry(row.id); });
+  updateSummary();
+}
+
+function updateSummary() {
+  let ok = 0, fix = 0, bad = 0;
+  DATA.forEach(function (row) {
+    const verdict = state[row.id] && state[row.id].verdict;
+    if (verdict === "ok") ok++;
+    else if (verdict === "fix") fix++;
+    else if (verdict === "bad") bad++;
+  });
+  const pending = DATA.length - ok - fix - bad;
+  scoreNum.textContent = String(ok);
+  scorePct.textContent = Math.round(ok / DATA.length * 100) + "%";
+  scoreStatus.textContent = pending === 0 ? "채점 완료" : "미채점 " + pending + "건";
+  cOk.textContent = String(ok);
+  cFix.textContent = String(fix);
+  cBad.textContent = String(bad);
+  cPending.textContent = String(pending);
+  bar.style.width = (ok / DATA.length * 100) + "%";
+}
+
+function setSaveNote(text, warn) {
+  saveNote.textContent = text;
+  saveNote.classList.toggle("warn", Boolean(warn));
+}
+
+function saveNow() {
+  if (!storageAvailable) return false;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    setSaveNote("자동 저장됨");
+    return true;
+  } catch (err) {
+    storageAvailable = false;
+    setSaveNote("이 브라우저에서는 자동 저장이 안 됩니다", true);
+    return false;
+  }
+}
+
+let saveTimer = null;
+function scheduleSave() {
+  if (!storageAvailable) return;
+  setSaveNote("저장 중…");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function () {
+    saveNow();
+  }, 250);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") state = parsed;
+    }
+  } catch (err) {
+    storageAvailable = false;
+  }
+  if (!storageAvailable) {
+    setSaveNote("이 브라우저에서는 자동 저장이 안 됩니다", true);
+    return;
+  }
+  Object.keys(state).forEach(function (id) {
+    if (!DATA.some(function (row) { return row.id === id; })) {
+      delete state[id];
+      return;
+    }
+    const entry = state[id];
+    if (!entry || typeof entry !== "object") {
+      delete state[id];
+      return;
+    }
+    if (VERDICTS.indexOf(entry.verdict) === -1) delete entry.verdict;
+    if (typeof entry.note !== "string") entry.note = "";
+  });
+}
+
+sheet.addEventListener("click", function (event) {
+  const verdictBtn = event.target.closest("button[data-verdict]");
+  if (verdictBtn) {
+    const item = verdictBtn.closest(".item");
+    const id = item.getAttribute("data-id");
+    state[id] = state[id] || {};
+    state[id].verdict = verdictBtn.getAttribute("data-verdict");
+    saveNow();
+    applyEntry(id);
+    updateSummary();
+    return;
+  }
+  const expandBtn = event.target.closest("[data-expand]");
+  if (expandBtn) {
+    const item = expandBtn.closest(".item");
+    const full = item.querySelector("[data-full]");
+    const isHidden = full.hasAttribute("hidden");
+    full.hidden = !isHidden;
+    expandBtn.textContent = isHidden ? "접기" : "전체 보기";
+    expandBtn.setAttribute("aria-expanded", isHidden ? "true" : "false");
+  }
+});
+
+sheet.addEventListener("input", function (event) {
+  const note = event.target.closest("textarea[data-note]");
+  if (!note) return;
+  const id = note.getAttribute("data-note");
+  state[id] = state[id] || {};
+  state[id].note = note.value;
+  scheduleSave();
+});
+
+resetBtn.addEventListener("click", function () {
+  if (!window.confirm("기록한 판정과 비고를 모두 지울까요?")) return;
+  state = {};
+  try { localStorage.removeItem(STORAGE_KEY); } catch (err) { /* ignore */ }
+  renderAll();
+  setSaveNote("기록을 지웠습니다");
+});
+
+document.addEventListener("DOMContentLoaded", function () {
+  loadState();
+  renderAll();
+});
+</script>
+</body>
+</html>

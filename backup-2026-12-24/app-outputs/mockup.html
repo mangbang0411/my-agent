@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>소셜 날씨 앱 정적 목업</title>
+<style>
+  :root{
+    --bg:#fff3e0;
+    --card:#fffdf8;
+    --ink:#2d2a26;
+    --muted:#7a6a5d;
+    --line:#ecd9c6;
+    --accent:#ff6b6b;
+    --accent-soft:#ffe9a8;
+    --warm:#fff0c2;
+    --done:#d8f5e3;
+    --yellow:#ffd447;
+    --mint:#8ce99a;
+    --sky:#74c0fc;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    min-height:100vh;
+    padding:24px 12px;
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    background-color:#e9d8c3;
+    background-image:radial-gradient(rgba(45,42,38,0.12) 1px, transparent 1px);
+    background-size:22px 22px;
+    color:var(--ink);
+    font-family:system-ui,"맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+    font-size:16px;
+    line-height:1.6;
+    word-break:keep-all;
+  }
+  a{color:var(--accent);}
+  .wrap{
+    width:390px;
+    max-width:calc(100vw - 24px);
+    height:844px;
+    margin:0;
+    padding:18px 16px 24px;
+    background:var(--bg);
+    border-radius:44px;
+    box-shadow:0 20px 60px rgba(45,42,38,0.22);
+    overflow-y:auto;
+  }
+  header{
+    padding:8px 2px 14px;
+  }
+  .eyebrow{
+    display:inline-block;
+    margin:0 0 8px;
+    padding:4px 10px;
+    border:1.5px solid var(--ink);
+    border-radius:999px;
+    background:var(--accent-soft);
+    color:var(--ink);
+    font-size:12px;
+    font-weight:700;
+  }
+  h1{
+    margin:0 0 6px;
+    font-size:24px;
+    line-height:1.3;
+    letter-spacing:-0.01em;
+  }
+  .subtitle{
+    margin:0;
+    color:var(--muted);
+    font-size:13px;
+  }
+  .tip{
+    margin:14px 0 0;
+    padding:12px 14px;
+    background:#fff;
+    border:2px solid var(--ink);
+    border-radius:18px;
+    box-shadow:4px 4px 0 var(--ink);
+    font-size:13px;
+  }
+  main{display:grid;gap:16px;margin-top:16px;}
+  .card{
+    background:var(--card);
+    border:2px solid var(--ink);
+    border-radius:24px;
+    box-shadow:6px 6px 0 var(--ink);
+    padding:20px;
+  }
+  .card > h2{
+    margin:0 0 12px;
+    font-size:20px;
+    line-height:1.35;
+  }
+  .card-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:12px;
+  }
+  .card-head h2{
+    margin:0;
+    font-size:20px;
+    line-height:1.35;
+  }
+  .count{
+    color:var(--muted);
+    font-size:13px;
+  }
+  .controls{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+  }
+  .field{display:grid;gap:4px;}
+  .current-location{
+    margin:0;
+    font-size:15px;
+    font-weight:700;
+    line-height:1.4;
+  }
+  label{font-size:13px;font-weight:700;}
+  select{
+    width:100%;
+    padding:10px 12px;
+    border:1.5px solid var(--ink);
+    border-radius:12px;
+    background:#fff;
+    color:var(--ink);
+    font:inherit;
+  }
+  .weather-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+  }
+  .weather{
+    padding:14px;
+    border:2px solid var(--ink);
+    border-radius:18px;
+    box-shadow:4px 4px 0 var(--ink);
+  }
+  .weather:nth-child(1){background:linear-gradient(135deg,#fff6cc,#ffe066);}
+  .weather:nth-child(2){background:linear-gradient(135deg,#d8f5e3,#a9e5b8);}
+  .weather-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .weather-icon{
+    flex:0 0 44px;
+    width:44px;
+    height:44px;
+  }
+  .weather-icon svg{
+    width:100%;
+    height:100%;
+    display:block;
+  }
+  .weather h3{
+    margin:0;
+    font-size:16px;
+  }
+  .badge{
+    display:inline-block;
+    padding:2px 7px;
+    border:1px solid var(--ink);
+    border-radius:999px;
+    background:var(--accent-soft);
+    color:var(--ink);
+    font-size:11px;
+    font-weight:700;
+    white-space:nowrap;
+  }
+  .weather .condition{
+    margin:6px 0 0;
+    font-size:19px;
+    font-weight:700;
+  }
+  .weather .temp{
+    margin:2px 0 0;
+    font-size:27px;
+    line-height:1.2;
+    font-weight:700;
+  }
+  .weather .meta{
+    margin:6px 0 0;
+    color:var(--muted);
+    font-size:12px;
+  }
+  .toolbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-bottom:14px;
+  }
+  .filters,.sorts{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  button{
+    border:1.5px solid var(--ink);
+    background:#fff;
+    color:var(--ink);
+    padding:8px 12px;
+    border-radius:999px;
+    font:inherit;
+    font-size:13px;
+    cursor:pointer;
+    box-shadow:2px 2px 0 var(--ink);
+    transition:transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  button:hover{
+    transform:translateY(-1px);
+    box-shadow:3px 3px 0 var(--ink);
+    border-color:var(--ink);
+  }
+  button[aria-pressed="true"]{
+    background:#9a3412;
+    border-color:var(--ink);
+    color:#fff;
+    font-weight:700;
+    box-shadow:3px 3px 0 var(--ink);
+  }
+  button:focus-visible,select:focus-visible{
+    outline:3px solid var(--ink);
+    outline-offset:2px;
+  }
+  .photo-grid{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:12px;
+  }
+  .photo-more{
+    display:flex;
+    justify-content:center;
+    margin-top:12px;
+  }
+  .photo-more[hidden]{
+    display:none;
+  }
+  .photo{
+    border:2px solid var(--ink);
+    border-radius:20px;
+    overflow:hidden;
+    background:#fff;
+    box-shadow:4px 4px 0 var(--ink);
+  }
+  .thumb{
+    aspect-ratio:4/3;
+    background:linear-gradient(135deg,var(--c1,#dce6ff),var(--c2,#f6d7e8));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#33405a;
+    font-size:14px;
+    font-weight:700;
+  }
+  .thumb svg{
+    width:100%;
+    height:100%;
+    display:block;
+  }
+  .photo-body{
+    padding:10px 12px 12px;
+  }
+  .photo-meta{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    color:var(--muted);
+    font-size:12px;
+  }
+  .photo-body h3{
+    margin:6px 0 3px;
+    font-size:15px;
+    line-height:1.4;
+  }
+  .photo-condition{
+    margin:0;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .photo-likes{
+    margin:6px 0 0;
+    font-size:13px;
+    font-weight:700;
+  }
+  .empty{
+    padding:20px;
+    border:2px dashed var(--ink);
+    border-radius:16px;
+    background:#fff8ec;
+    color:var(--muted);
+    text-align:center;
+  }
+  footer{
+    margin-top:18px;
+    padding:0 2px;
+    color:var(--muted);
+    font-size:12px;
+  }
+  @media (max-width:700px){
+    .controls,.weather-grid{grid-template-columns:1fr;}
+    .card{padding:18px;box-shadow:4px 4px 0 var(--ink);}
+    h1{font-size:22px;}
+  }
+  @media (max-width:480px){
+    body{padding:0;}
+    .wrap{
+      width:100%;
+      max-width:none;
+      height:auto;
+      min-height:100vh;
+      margin:0;
+      padding:16px 14px 24px;
+      border-radius:0;
+      box-shadow:none;
+      overflow:visible;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">교육 실습용 POC/MVP · 정적 목업</p>
+    <h1>소셜 날씨 앱</h1>
+    <p class="subtitle">현재 위치와 갈 곳의 날씨를 고르고, 지역 사진 목록을 필터·정렬해 보는 목업이에요. 실제 API/업로드/저장은 없어요.</p>
+    <p class="tip">데모 팁: 현재 위치/갈 곳을 바꾸고, 사진의 지역 필터와 좋아요/최신 정렬을 눌러 보세요. 사진 9장은 3곳×3장이에요.</p>
+  </header>
+
+  <section class="card" aria-labelledby="move-title">
+    <div class="card-head">
+      <h2 id="move-title">기능 바로 이동</h2>
+      <span class="badge">목업</span>
+    </div>
+    <p class="tip">알람/좋아요·댓글/앱 통합으로 바로 이동해요.</p>
+    <ul>
+      <li><a href="alarm.html">알람 목업</a></li>
+      <li><a href="like-comment.html">좋아요/댓글 목업</a></li>
+      <li><a href="../app/index.html">앱 통합(index.html)</a></li>
+    </ul>
+  </section>
+
+  <main>
+    <section class="card" aria-labelledby="weather-title">
+      <div class="card-head">
+        <h2 id="weather-title">날씨 정보</h2>
+        <span class="badge">목업 데이터</span>
+      </div>
+      <div class="controls" style="margin-bottom:14px;">
+        <div class="field">
+          <span id="current-location-label">현재 위치</span>
+          <p class="current-location" id="current-location-address">서울 강남 (시구동)</p>
+          <button type="button" id="refresh-current" aria-keyshortcuts="Enter">위치 새로고침</button>
+        </div>
+        <div class="field">
+          <label for="destination-location">갈 곳</label>
+          <select id="destination-location">
+            <option value="강남">서울 강남</option>
+            <option value="마포">서울 마포</option>
+            <option value="노원">서울 노원</option>
+          </select>
+        </div>
+      </div>
+      <div class="weather-grid">
+        <article class="weather">
+          <div class="weather-top">
+            <h3>현재 위치</h3>
+            <span class="badge" id="current-region">서울 강남</span>
+            <div class="weather-icon" id="current-icon" aria-hidden="true"></div>
+          </div>
+          <p class="condition" id="current-condition">맑음</p>
+          <p class="temp" id="current-temp">24°</p>
+          <p class="meta" id="current-meta">습도 45% · 바람 2m/s · 10:30 기준</p>
+        </article>
+        <article class="weather">
+          <div class="weather-top">
+            <h3>갈 곳</h3>
+            <span class="badge" id="destination-region">서울 마포</span>
+            <div class="weather-icon" id="destination-icon" aria-hidden="true"></div>
+          </div>
+          <p class="condition" id="destination-condition">구름 많음</p>
+          <p class="temp" id="destination-temp">22°</p>
+          <p class="meta" id="destination-meta">습도 60% · 바람 3m/s · 10:30 기준</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="photos-title">
+      <div class="card-head">
+        <h2 id="photos-title">지역 사진</h2>
+        <span class="count" id="photo-count" aria-live="polite">9장 표시 / 전체 9장</span>
+      </div>
+      <div class="toolbar">
+        <div class="filters" role="group" aria-label="지역 필터">
+          <button type="button" data-filter="전체" aria-pressed="true">전체</button>
+          <button type="button" data-filter="강남" aria-pressed="false">강남</button>
+          <button type="button" data-filter="마포" aria-pressed="false">마포</button>
+          <button type="button" data-filter="노원" aria-pressed="false">노원</button>
+        </div>
+        <div class="sorts" role="group" aria-label="정렬">
+          <button type="button" data-sort="likes" aria-pressed="true">좋아요순</button>
+          <button type="button" data-sort="latest" aria-pressed="false">최신순</button>
+        </div>
+      </div>
+      <div class="photo-grid" id="photo-grid"></div>
+      <div class="photo-more">
+        <button type="button" id="more-btn" hidden>더보기</button>
+      </div>
+      <noscript><p class="empty">이 목업은 JavaScript가 필요해요.</p></noscript>
+    </section>
+
+    <section class="card" aria-labelledby="work-title">
+      <div class="card-head">
+        <h2 id="work-title">작업/검수 단위</h2>
+        <span class="badge">Day 3</span>
+      </div>
+      <p class="tip">검수 단위와 담당을 정리했어요. 실행/검수는 아직이에요.</p>
+      <ul>
+        <li>1. 입력 확인과 화면 흐름/데이터 정의 — 기획·문서</li>
+        <li>2. 알람 화면/흐름·검증·표시·기록 정의 — 기획·문서</li>
+        <li>3. 사진 등록/좋아요·댓글 기능 구현 — 목업·퍼블리싱</li>
+        <li>4. 앱/index.html 통합/확인 — 목업·퍼블리싱</li>
+      </ul>
+      <p class="tip">현재 구현: 좋아요/댓글은 app/index.html에 통합, 알람은 별도 목업, 사진 등록은 미구현이에요.</p>
+      <p class="tip"><a href="../app/index.html">앱 통합 보기</a> · <a href="alarm.html">알람 목업</a> · <a href="like-comment.html">좋아요/댓글 목업</a></p>
+    </section>
+
+    <section class="card" aria-labelledby="feature-title">
+      <div class="card-head">
+        <h2 id="feature-title">기능 페이지</h2>
+        <span class="badge">별도 목업</span>
+      </div>
+      <p class="tip">알람/좋아요·댓글은 별도 목업 페이지에서 확인해요. 앱 통합은 app/index.html에서 확인해요.</p>
+      <ul>
+        <li><a href="alarm.html">알람 목업</a> — 보이스/시간/날짜 설정과 알람 흐름</li>
+        <li><a href="like-comment.html">좋아요/댓글 목업</a> — 좋아요/댓글 흐름</li>
+        <li><a href="../app/index.html">앱 통합(index.html)</a> — 좋아요/댓글 통합</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>목업 데이터예요. 실제 기상청 정보/사진 업로드/저장/실시간 공유/배포는 포함하지 않았어요.</p>
+  </footer>
+</div>
+
+<script>
+  const weatherData = {
+    "강남": { condition: "맑음", temp: "24°", humidity: "45%", wind: "2m/s", time: "10:30" },
+    "마포": { condition: "구름 많음", temp: "22°", humidity: "60%", wind: "3m/s", time: "10:30" },
+    "노원": { condition: "비", temp: "21°", humidity: "80%", wind: "4m/s", time: "10:30" }
+  };
+
+  const photos = [
+    { id: 1, region: "강남", caption: "햇살 좋은 한강 산책", condition: "맑음", likes: 18, time: "2026-12-22T09:10:00", c1: "#dce6ff", c2: "#f6d7e8" },
+    { id: 2, region: "강남", caption: "카페 창가 오후", condition: "맑음", likes: 9, time: "2026-12-22T08:40:00", c1: "#e2f0d9", c2: "#f9e7b8" },
+    { id: 3, region: "강남", caption: "가로수길 겨울 빛", condition: "맑음", likes: 14, time: "2026-12-21T21:20:00", c1: "#d9e8fb", c2: "#e9dcf5" },
+    { id: 4, region: "마포", caption: "여의도 공원 노을", condition: "구름 많음", likes: 22, time: "2026-12-22T10:05:00", c1: "#f7d7e3", c2: "#f8e3b5" },
+    { id: 5, region: "마포", caption: "골목 카페", condition: "구름 많음", likes: 7, time: "2026-12-22T07:50:00", c1: "#dfe8d8", c2: "#e8d7c8" },
+    { id: 6, region: "마포", caption: "한강 다리 위", condition: "구름 많음", likes: 11, time: "2026-12-21T18:30:00", c1: "#d7e6f5", c2: "#e6dcf5" },
+    { id: 7, region: "노원", caption: "비 오는 동네", condition: "비", likes: 16, time: "2026-12-22T09:45:00", c1: "#c9d8e8", c2: "#d9d3e8" },
+    { id: 8, region: "노원", caption: "우산 쓴 아침", condition: "비", likes: 5, time: "2026-12-22T08:15:00", c1: "#d3dde8", c2: "#cfd8e3" },
+    { id: 9, region: "노원", caption: "겨울 공원", condition: "비", likes: 13, time: "2026-12-21T20:00:00", c1: "#cddcd1", c2: "#d8d3e6" }
+  ];
+
+  let filterRegion = "전체";
+  let sortBy = "likes";
+  let visibleCount = 5;
+
+  const currentLocation = "강남";
+  const refreshCurrent = document.getElementById("refresh-current");
+  const destinationSelect = document.getElementById("destination-location");
+  const currentRegion = document.getElementById("current-region");
+  const destinationRegion = document.getElementById("destination-region");
+  const currentCondition = document.getElementById("current-condition");
+  const currentTemp = document.getElementById("current-temp");
+  const currentMeta = document.getElementById("current-meta");
+  const destinationCondition = document.getElementById("destination-condition");
+  const destinationTemp = document.getElementById("destination-temp");
+  const destinationMeta = document.getElementById("destination-meta");
+  const currentIcon = document.getElementById("current-icon");
+  const destinationIcon = document.getElementById("destination-icon");
+  const photoGrid = document.getElementById("photo-grid");
+  const photoCount = document.getElementById("photo-count");
+  const moreBtn = document.getElementById("more-btn");
+
+  function formatTime(value) {
+    const date = new Date(value);
+    return date.toLocaleDateString("ko-KR", { month: "2-digit", day: "2-digit" }) + " " +
+      date.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function weatherIcon(condition) {
+    const sun = '<circle cx="32" cy="32" r="13" fill="#ffd84d"/>' +
+      '<g stroke="#ffd84d" stroke-width="4" stroke-linecap="round">' +
+        '<line x1="32" y1="8" x2="32" y2="16"/>' +
+        '<line x1="32" y1="48" x2="32" y2="56"/>' +
+        '<line x1="8" y1="32" x2="16" y2="32"/>' +
+        '<line x1="48" y1="32" x2="56" y2="32"/>' +
+        '<line x1="16" y1="16" x2="22" y2="22"/>' +
+        '<line x1="42" y1="42" x2="48" y2="48"/>' +
+        '<line x1="48" y1="16" x2="42" y2="22"/>' +
+        '<line x1="22" y1="42" x2="16" y2="48"/>' +
+      '</g>';
+    const cloud = '<g fill="#ffffff"><circle cx="24" cy="36" r="12"/><circle cx="38" cy="32" r="16"/><circle cx="48" cy="40" r="11"/><path d="M14 46 Q16 30 36 30 Q52 30 56 42 Q62 52 52 54 H18 Q10 52 14 46 Z"/></g>';
+    if (condition === "맑음") return '<svg viewBox="0 0 64 64" aria-hidden="true">' + sun + '</svg>';
+    if (condition === "구름 많음") return '<svg viewBox="0 0 64 64" aria-hidden="true">' + cloud + '</svg>';
+    return '<svg viewBox="0 0 64 64" aria-hidden="true">' + cloud +
+      '<g stroke="#ffffff" stroke-width="4" stroke-linecap="round"><line x1="24" y1="54" x2="20" y2="62"/><line x1="36" y1="54" x2="32" y2="62"/><line x1="48" y1="54" x2="44" y2="62"/></g></svg>';
+  }
+
+  function photoArt(photo) {
+    const id = "photo-" + photo.id;
+    const isRain = photo.condition === "비";
+    const isCloud = photo.condition === "구름 많음";
+    let weather = "";
+    if (!isRain && !isCloud) {
+      weather = '<circle cx="95" cy="95" r="34" fill="#fff2a8"/>' +
+        '<g stroke="#fff8d6" stroke-width="6" stroke-linecap="round">' +
+          '<line x1="95" y1="40" x2="95" y2="20"/>' +
+          '<line x1="95" y1="150" x2="95" y2="170"/>' +
+          '<line x1="40" y1="95" x2="20" y2="95"/>' +
+          '<line x1="150" y1="95" x2="170" y2="95"/>' +
+          '<line x1="60" y1="60" x2="44" y2="44"/>' +
+          '<line x1="130" y1="130" x2="146" y2="146"/>' +
+          '<line x1="130" y1="60" x2="146" y2="44"/>' +
+          '<line x1="60" y1="130" x2="44" y2="146"/>' +
+        '</g>';
+    } else if (isCloud) {
+      weather = '<g fill="#ffffff" opacity="0.96">' +
+        '<circle cx="250" cy="95" r="26"/>' +
+        '<circle cx="290" cy="88" r="32"/>' +
+        '<circle cx="328" cy="100" r="20"/>' +
+        '<path d="M215 130 Q220 98 265 98 Q310 98 332 122 Q352 140 338 154 H228 Q215 142 215 130 Z"/>' +
+        '</g>';
+    } else {
+      weather = '<g fill="#ffffff" opacity="0.96">' +
+        '<circle cx="245" cy="85" r="22"/>' +
+        '<circle cx="285" cy="78" r="28"/>' +
+        '<circle cx="322" cy="90" r="18"/>' +
+        '<path d="M212 118 Q218 86 260 86 Q300 86 322 112 Q342 130 328 144 H222 Q210 132 212 118 Z"/>' +
+        '</g>' +
+        '<g stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.95">' +
+          '<line x1="245" y1="155" x2="238" y2="185"/>' +
+          '<line x1="275" y1="155" x2="268" y2="185"/>' +
+          '<line x1="305" y1="155" x2="298" y2="185"/>' +
+          '<line x1="335" y1="155" x2="328" y2="185"/>' +
+        '</g>';
+    }
+    const trees = photo.region === "노원"
+      ? '<g fill="#2f5d3a" opacity="0.35"><circle cx="70" cy="225" r="22"/><circle cx="102" cy="230" r="18"/><rect x="67" y="230" width="8" height="34" rx="4"/><rect x="97" y="233" width="8" height="31" rx="4"/></g>'
+      : '<g fill="#2f5d3a" opacity="0.28"><circle cx="70" cy="230" r="20"/><circle cx="102" cy="235" r="16"/><rect x="67" y="235" width="8" height="30" rx="4"/><rect x="97" y="238" width="8" height="27" rx="4"/></g>';
+    return '<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">' +
+      '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0" stop-color="' + photo.c1 + '"/>' +
+        '<stop offset="1" stop-color="' + photo.c2 + '"/>' +
+      '</linearGradient></defs>' +
+      '<rect width="400" height="300" fill="url(#' + id + ')"/>' +
+      weather +
+      '<path d="M0 230 Q100 180 200 230 T400 220 V300 H0 Z" fill="#ffffff" opacity="0.30"/>' +
+      trees +
+      '</svg>';
+  }
+
+  function renderWeather() {
+    const current = weatherData[currentLocation];
+    const destination = weatherData[destinationSelect.value];
+    currentRegion.textContent = "서울 " + currentSelect.value;
+    destinationRegion.textContent = "서울 " + destinationSelect.value;
+    currentCondition.textContent = current.condition;
+    currentTemp.textContent = current.temp;
+    currentMeta.textContent = "습도 " + current.humidity + " · 바람 " + current.wind + " · " + current.time + " 기준";
+    destinationCondition.textContent = destination.condition;
+    destinationTemp.textContent = destination.temp;
+    destinationMeta.textContent = "습도 " + destination.humidity + " · 바람 " + destination.wind + " · " + destination.time + " 기준";
+    currentIcon.innerHTML = weatherIcon(current.condition);
+    destinationIcon.innerHTML = weatherIcon(destination.condition);
+  }
+
+  function renderPhotos() {
+    const list = photos
+      .filter(function (photo) { return filterRegion === "전체" || photo.region === filterRegion; })
+      .slice()
+      .sort(function (a, b) {
+        if (sortBy === "latest") return new Date(b.time) - new Date(a.time);
+        return b.likes - a.likes;
+      });
+    const shown = list.slice(0, visibleCount);
+
+    photoCount.textContent = shown.length + "장 표시 / 전체 " + list.length + "장";
+
+    if (list.length === 0) {
+      photoGrid.innerHTML = '<p class="empty">이 지역에는 사진이 없어요.</p>';
+      moreBtn.hidden = true;
+      moreBtn.parentElement.hidden = true;
+      return;
+    }
+
+    photoGrid.innerHTML = shown.map(function (photo) {
+      return '<article class="photo">' +
+        '<div class="thumb" aria-hidden="true">' + photoArt(photo) + '</div>' +
+        '<div class="photo-body">' +
+        '<div class="photo-meta"><span>' + photo.region + '</span><time datetime="' + photo.time + '">' + formatTime(photo.time) + "</time></div>" +
+        "<h3>" + photo.caption + "</h3>" +
+        '<p class="photo-condition">' + photo.condition + "</p>" +
+        '<p class="photo-likes">♥ ' + photo.likes + "</p>" +
+        "</div></article>";
+    }).join("");
+
+    moreBtn.hidden = visibleCount >= list.length;
+    moreBtn.parentElement.hidden = moreBtn.hidden;
+    moreBtn.textContent = "더보기 (남은 " + (list.length - shown.length) + "장)";
+  }
+
+  document.querySelectorAll("[data-filter]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      filterRegion = button.getAttribute("data-filter");
+      document.querySelectorAll("[data-filter]").forEach(function (item) {
+        item.setAttribute("aria-pressed", item === button ? "true" : "false");
+      });
+      visibleCount = 5;
+      renderPhotos();
+    });
+  });
+
+  document.querySelectorAll("[data-sort]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      sortBy = button.getAttribute("data-sort");
+      document.querySelectorAll("[data-sort]").forEach(function (item) {
+        item.setAttribute("aria-pressed", item === button ? "true" : "false");
+      });
+      visibleCount = 5;
+      renderPhotos();
+    });
+  });
+
+  moreBtn.addEventListener("click", function () {
+    visibleCount = Math.min(visibleCount + 5, photos.length);
+    renderPhotos();
+  });
+
+  currentSelect.addEventListener("change", renderWeather);
+  destinationSelect.addEventListener("change", renderWeather);
+
+  renderWeather();
+  renderPhotos();
+</script>
+</body>
+</html>

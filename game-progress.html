@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="solar-report">
+<title>카드 짝 맞추기 게임 진행 방식</title>
+<style>
+:root { --ink: #1f2937; --muted: #667085; --line: #e4e7ec; --soft: #f6f7f9; --accent: #2f5fd0; --accent-soft: #eef3fd; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--soft); color: var(--ink); font: 16px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+.page { max-width: 860px; margin: 28px auto; padding: 48px 56px 56px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.report-head { padding-bottom: 18px; margin-bottom: 8px; border-bottom: 2px solid var(--ink); }
+.report-head p { margin: 8px 0 0; color: #344054; }
+h1 { margin: 0 0 6px; font-size: 30px; line-height: 1.3; letter-spacing: -0.01em; }
+h2 { margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 21px; line-height: 1.4; }
+h3 { margin: 26px 0 8px; font-size: 17px; line-height: 1.45; }
+h4, h5, h6 { margin: 20px 0 6px; font-size: 15.5px; color: #344054; }
+p { margin: 10px 0; }
+ul, ol { margin: 10px 0; padding-left: 1.4em; }
+li { margin: 4px 0; }
+li > ul, li > ol { margin: 4px 0; }
+a { color: var(--accent); }
+strong { font-weight: 700; }
+code { padding: 1px 5px; border-radius: 4px; background: var(--soft); font: 0.9em/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+pre { margin: 14px 0; padding: 14px 16px; border-radius: 8px; background: #111827; color: #f3f4f6; overflow-x: auto; }
+pre code { padding: 0; background: none; color: inherit; font-size: 13.5px; white-space: pre; overflow-wrap: normal; word-break: normal; }
+img { max-width: 100%; height: auto; }
+.table-wrap { margin: 14px 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.55; }
+th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+thead th { background: var(--soft); font-weight: 700; border-bottom: 1px solid #cfd4dc; }
+tbody tr:last-child td { border-bottom: 0; }
+table.dense { font-size: 13.5px; }
+table.dense th, table.dense td { padding: 8px 9px; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.center { text-align: center; }
+.nw { white-space: nowrap; }
+.long { min-width: 16em; }
+td:not(.nw):not(.long) { min-width: 8em; }
+.note { margin: 14px 0; padding: 12px 16px; border-left: 4px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--accent-soft); }
+.note p { margin: 4px 0; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
+.kpi { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; min-width: 0; }
+.kpi-label { color: var(--muted); font-size: 13px; }
+.kpi-value { margin-top: 2px; font-size: 23px; font-weight: 700; line-height: 1.35; }
+.kpi-long { font-size: 18px; }
+.kpi-note { margin-top: 2px; color: var(--muted); font-size: 13px; }
+.chart { margin: 18px 0; padding: 14px 16px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.chart figcaption { margin-bottom: 8px; font-size: 14.5px; font-weight: 700; }
+.chart svg { display: block; width: 100%; height: auto; }
+.toc { margin: 16px 0; padding: 12px 18px; border-radius: 8px; background: var(--soft); }
+.toc ul { margin: 0; padding-left: 0; list-style: none; }
+@media (max-width: 640px) {
+  body { font-size: 15px; }
+  .page { margin: 0; padding: 26px 18px 34px; border: 0; border-radius: 0; }
+  h1 { font-size: 24px; }
+  h2 { font-size: 19px; margin-top: 32px; }
+}
+@page { size: A4; margin: 18mm; }
+@media print {
+  body { background: #fff; font-size: 11pt; }
+  .page { max-width: none; margin: 0; padding: 0; border: 0; }
+  h1, h2, h3, h4 { break-after: avoid; }
+  tr, figure, .chart, .kpi, .note, pre, img { break-inside: avoid; }
+  thead { display: table-header-group; }
+  .table-wrap { overflow: visible; }
+  table { font-size: 9.5pt; }
+  .nw { white-space: normal; }
+  .long, td:not(.nw):not(.long) { min-width: 0; }
+  pre { white-space: pre-wrap; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  a { color: inherit; text-decoration: none; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="report-head">
+    <h1>카드 짝 맞추기 게임 진행 방식</h1>
+    <p>2026-12-23 기준 · 결과물 <code>game/index.html</code> 한 파일</p>
+  </div>
+
+  <p>게임을 만들기 전에 완성 기준부터 정하기로 하고, 질문을 한 번에 하나씩 추천 답과 함께 다섯 번 물었어요. 다섯 질문에 모두 답을 받아 기준을 확정했고, 그 기준대로 외부 라이브러리 없이 <code>index.html</code> 한 파일을 작성했어요. 외부 참조와 요소 연결은 점검했지만, 셸 도구 오류로 자바스크립트 문법 검사는 진행하지 못해 브라우저에서 직접 확인이 필요한 상태예요.</p>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">확정한 기준 질문</div>
+      <div class="kpi-value">5개</div>
+      <div class="kpi-note">기기 · 판 크기 · 마무리 · 그림 · 기록</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">카드 판</div>
+      <div class="kpi-value">16장</div>
+      <div class="kpi-note">4×4, 짝 8쌍</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">결과물</div>
+      <div class="kpi-value">1개</div>
+      <div class="kpi-note">외부 라이브러리 없는 HTML 한 파일</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">문법 검사</div>
+      <div class="kpi-value kpi-long">미완</div>
+      <div class="kpi-note">셸 도구 오류로 실행 못 함</div>
+    </div>
+  </div>
+
+  <figure class="chart">
+    <figcaption>진행 흐름</figcaption>
+    <svg viewBox="0 0 760 340" role="img" aria-label="기준 질문 다섯 개에서 브라우저 확인까지 이어지는 흐름">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#2f5fd0"></path>
+        </marker>
+      </defs>
+      <rect x="120" y="20" width="520" height="40" rx="8" fill="#eef3fd" stroke="#2f5fd0"></rect>
+      <text x="380" y="45" text-anchor="middle" font-size="15" fill="#1f2937">기준 질문 다섯 개</text>
+      <line x1="380" y1="60" x2="380" y2="82" stroke="#2f5fd0" stroke-width="2" marker-end="url(#arrow)"></line>
+      <rect x="120" y="90" width="520" height="40" rx="8" fill="#eef3fd" stroke="#2f5fd0"></rect>
+      <text x="380" y="115" text-anchor="middle" font-size="15" fill="#1f2937">답 다섯 개로 기준 확정</text>
+      <line x1="380" y1="130" x2="380" y2="152" stroke="#2f5fd0" stroke-width="2" marker-end="url(#arrow)"></line>
+      <rect x="120" y="160" width="520" height="40" rx="8" fill="#eef3fd" stroke="#2f5fd0"></rect>
+      <text x="380" y="185" text-anchor="middle" font-size="15" fill="#1f2937">단일 HTML 작성</text>
+      <line x1="380" y1="200" x2="380" y2="222" stroke="#2f5fd0" stroke-width="2" marker-end="url(#arrow)"></line>
+      <rect x="120" y="230" width="520" height="40" rx="8" fill="#eef3fd" stroke="#2f5fd0"></rect>
+      <text x="380" y="255" text-anchor="middle" font-size="15" fill="#1f2937">외부 의존성·요소 연결 점검</text>
+      <line x1="380" y1="270" x2="380" y2="292" stroke="#2f5fd0" stroke-width="2" marker-end="url(#arrow)"></line>
+      <rect x="120" y="300" width="520" height="40" rx="8" fill="#fff4e5" stroke="#d98a1f"></rect>
+      <text x="380" y="325" text-anchor="middle" font-size="15" fill="#1f2937">브라우저 직접 확인 (남은 단계)</text>
+    </svg>
+  </figure>
+
+  <h2>무엇을 정했나</h2>
+  <div class="table-wrap">
+    <table class="dense">
+      <thead>
+        <tr>
+          <th>질문</th>
+          <th>추천 답</th>
+          <th>최종 결정</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>어떤 기기에서 플레이하나요?</td>
+          <td>스마트폰·태블릿·PC 모두 보이는 반응형</td>
+          <td>데스크톱</td>
+        </tr>
+        <tr>
+          <td>카드 판 크기와 난이도는?</td>
+          <td>4×4(16장, 짝 8쌍) 고정</td>
+          <td>4×4, 짝 8쌍 고정</td>
+        </tr>
+        <tr>
+          <td>게임 마무리와 표시 정보는?</td>
+          <td>제한 시간 없이 승리 시 이동 횟수·시간 표시, 다시 시작 버튼</td>
+          <td>제한 시간 없음, 실패는 '포기' 버튼을 눌렀을 때</td>
+        </tr>
+        <tr>
+          <td>카드 그림은 어떻게?</td>
+          <td>외부 이미지 없이 이모지, CSS만으로 색감 정리</td>
+          <td>고양이·강아지 등 귀여운 동물 이모지 8종</td>
+        </tr>
+        <tr>
+          <td>기록을 남길까요?</td>
+          <td>브라우저에 최고 기록 저장</td>
+          <td>저장함(이동 횟수, 같으면 짧은 시간)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>정한 기준으로 만든 것</h2>
+  <ul>
+    <li><strong>조작</strong>: 카드 클릭(또는 터치)으로 뒤집기. 두 장이 같은 동물이면 그대로 남고, 다르면 0.8초 뒤 자동으로 다시 뒤집혀요. 두 장을 뒤집는 동안 입력은 잠시 잠겨요.</li>
+    <li><strong>진행 표시</strong>: 남은 짝 수, 이동 횟수, 걸린 시간, 최고 기록을 상단 정보 영역에 표시해요. 시간은 첫 카드를 뒤집는 순간부터 세고, 제한 시간은 두지 않았어요.</li>
+    <li><strong>승리와 포기</strong>: 모든 짝을 맞추면 결과 화면이 뜨고 이동 횟수·시간·최고 기록 여부를 보여 줘요. '포기' 버튼을 누르면 그 시점에서 게임이 끝나고 그때까지의 이동 횟수와 시간을 보여 줘요.</li>
+    <li><strong>기록</strong>: 최고 기록은 브라우저 저장소(localStorage)에 남아 새로고침해도 유지돼요. 이동이 적을수록, 같으면 시간이 짧을수록 좋은 기록이에요.</li>
+    <li><strong>화면</strong>: 동물 이모지 8종을 두 번씩 담은 4×4 격자예요. CSS 3D 뒤집기 애니메이션과 반응형 카드 크기를 썼고, 이미지나 외부 라이브러리 파일은 없어요.</li>
+  </ul>
+
+  <h2>점검 결과</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>항목</th>
+          <th>결과</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>외부 라이브러리·이미지·외부 주소 참조</td>
+          <td>없음</td>
+        </tr>
+        <tr>
+          <td>스크립트가 참조하는 요소 ID와 화면의 ID</td>
+          <td>모두 일치</td>
+        </tr>
+        <tr>
+          <td>자바스크립트 문법 검사(파서)</td>
+          <td>셸 도구 오류로 실행하지 못함</td>
+        </tr>
+        <tr>
+          <td>실제 플레이 확인</td>
+          <td>아직 안 함</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <p>문법 검사를 못 한 이유는 셸 명령이 'program not found'로 계속 실패했기 때문이에요.</p>
+    <p>파일을 더블클릭해 브라우저로 열면 바로 플레이할 수 있으니, 열었을 때 오류가 보이면 알려 주세요.</p>
+  </div>
+</main>
+</body>
+</html>
