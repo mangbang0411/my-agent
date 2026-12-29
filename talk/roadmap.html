@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>소셜 날씨 앱 — 로드맵</title>
+<style>
+  :root{
+    --bg:#fff3e0;
+    --card:#fffdf8;
+    --ink:#2d2a26;
+    --muted:#7a6a5d;
+    --line:#ecd9c6;
+    --accent-soft:#ffe9a8;
+    --yellow:#ffd447;
+    --coral:#ff6b6b;
+    --mint:#8ce99a;
+    --lavender:#cbb7ff;
+    --sky:#9ad7f0;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background-color:var(--bg);
+    background-image:radial-gradient(rgba(255,107,107,0.10) 1px, transparent 1px);
+    background-size:20px 20px;
+    color:var(--ink);
+    font-family:"맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+    font-size:24px;
+    line-height:1.5;
+    word-break:keep-all;
+    overflow-wrap:break-word;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+  }
+  .screen{
+    width:100%;
+    max-width:1200px;
+    background:var(--card);
+    border:3px solid var(--ink);
+    border-radius:28px;
+    box-shadow:10px 10px 0 var(--ink);
+    padding:28px 32px;
+  }
+  .screen-head{
+    display:flex;
+    align-items:baseline;
+    gap:14px;
+    flex-wrap:wrap;
+    margin-bottom:24px;
+    padding-bottom:16px;
+    border-bottom:3px solid var(--ink);
+  }
+  .eyebrow{
+    display:inline-block;
+    padding:6px 14px;
+    border-radius:999px;
+    background:var(--coral);
+    color:#fff;
+    font-size:24px;
+    font-weight:700;
+    letter-spacing:-0.01em;
+  }
+  h1{
+    margin:0;
+    font-size:40px;
+    line-height:1.25;
+    letter-spacing:-0.015em;
+    font-weight:700;
+  }
+  .legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px 20px;
+    margin-bottom:20px;
+    padding:14px 18px;
+    background:var(--accent-soft);
+    border:3px solid var(--ink);
+    border-radius:14px;
+  }
+  .legend-item{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:24px;
+  }
+  .legend-dot{
+    width:16px;height:16px;border-radius:50%;
+    border:2px solid var(--ink);
+  }
+  .legend-dot.done{background:var(--mint);}
+  .legend-dot.progress{background:var(--coral);}
+  .legend-dot.pending{background:var(--muted);}
+
+  .timeline{
+    display:flex;
+    flex-direction:column;
+    gap:0;
+    position:relative;
+    padding-left:8px;
+  }
+  .timeline::before{
+    content:"";
+    position:absolute;
+    left:28px;
+    top:8px;
+    bottom:8px;
+    width:4px;
+    background:var(--line);
+    border-radius:4px;
+  }
+  .phase{
+    display:grid;
+    grid-template-columns:56px 1fr;
+    gap:16px;
+    align-items:start;
+    position:relative;
+    padding:14px 0;
+  }
+  .phase-marker{
+    position:relative;
+    z-index:1;
+    width:52px;
+    height:52px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:26px;
+    font-weight:700;
+    border:3px solid var(--ink);
+    background:var(--accent-soft);
+    box-shadow:4px 4px 0 var(--ink);
+  }
+  .phase-marker.done{background:var(--mint);color:#1f4a2a;}
+  .phase-marker.progress{background:var(--coral);color:#fff;}
+  .phase-marker.pending{background:var(--muted);color:#fff;}
+
+  .phase-body{
+    background:var(--card);
+    border:3px solid var(--ink);
+    border-radius:18px;
+    box-shadow:6px 6px 0 var(--ink);
+    padding:18px 20px;
+  }
+  .phase-title{
+    font-size:28px;
+    font-weight:700;
+    letter-spacing:-0.01em;
+    margin:0 0 6px;
+  }
+  .phase-dates{
+    display:inline-block;
+    font-size:24px;
+    color:var(--muted);
+    margin-bottom:10px;
+  }
+  .phase-desc{
+    font-size:26px;
+    line-height:1.5;
+    margin:0 0 12px;
+  }
+  .phase-list{
+    margin:0;
+    padding-left:22px;
+  }
+  .phase-list li{
+    font-size:26px;
+    line-height:1.45;
+    margin-bottom:6px;
+  }
+  .phase-list li:last-child{margin-bottom:0;}
+
+  .done-tag{
+    display:inline-block;
+    padding:4px 12px;
+    border-radius:999px;
+    font-size:24px;
+    font-weight:700;
+    background:var(--mint);
+    color:#1f4a2a;
+    white-space:nowrap;
+  }
+  .progress-tag{
+    display:inline-block;
+    padding:4px 12px;
+    border-radius:999px;
+    font-size:24px;
+    font-weight:700;
+    background:var(--coral);
+    color:#fff;
+    white-space:nowrap;
+  }
+  .pending-tag{
+    display:inline-block;
+    padding:4px 12px;
+    border-radius:999px;
+    font-size:24px;
+    font-weight:700;
+    background:var(--muted);
+    color:#fff;
+    white-space:nowrap;
+  }
+
+  .phase-tag{
+    margin-top:10px;
+  }
+
+  .next-section{
+    margin-top:22px;
+    padding:18px 20px;
+    background:var(--sky);
+    border:3px solid var(--ink);
+    border-radius:18px;
+    box-shadow:6px 6px 0 var(--ink);
+  }
+  .next-section h2{
+    margin:0 0 10px;
+    font-size:28px;
+    font-weight:700;
+    letter-spacing:-0.01em;
+  }
+  .next-section p{
+    margin:0;
+    font-size:26px;
+    line-height:1.5;
+  }
+
+  .footnote{
+    margin-top:16px;
+    padding:0 4px;
+    color:var(--muted);
+    font-size:24px;
+    line-height:1.45;
+  }
+
+  @media (max-width:820px){
+    .screen{padding:20px 18px;}
+    h1{font-size:32px;}
+    .phase-title{font-size:26px;}
+    .phase-desc,.phase-list li{font-size:24px;}
+    .phase-body{padding:14px 16px;}
+  }
+</style>
+</head>
+<body>
+  <div class="screen">
+    <div class="screen-head">
+      <span class="eyebrow">발표 · 로드맵</span>
+      <h1>소셜 날씨 앱 — 작업 순서</h1>
+    </div>
+
+    <div class="legend">
+      <span class="legend-item"><span class="legend-dot done"></span> 완료</span>
+      <span class="legend-item"><span class="legend-dot progress"></span> 진행 중</span>
+      <span class="legend-item"><span class="legend-dot pending"></span> 예정</span>
+    </div>
+
+    <div class="timeline">
+
+      <!-- Phase 1: 완료 -->
+      <div class="phase">
+        <div class="phase-marker done">1</div>
+        <div class="phase-body">
+          <h2 class="phase-title">과제 이해 &amp; 주제 정하기</h2>
+          <span class="phase-dates">12월 26일 · 하루</span>
+          <p class="phase-desc">발표 주제를 고르고, 소셜 날씨 앱이라는 아이디어의 윤곽을 잡았어요.</p>
+          <ul class="phase-list">
+            <li>발표 주제 선정 — "소셜 날씨 앱"</li>
+            <li>대상 사용자·핵심 기능 초안 정리</li>
+          </ul>
+          <div class="phase-tag"><span class="done-tag">완료</span></div>
+        </div>
+      </div>
+
+      <!-- Phase 2: 완료 -->
+      <div class="phase">
+        <div class="phase-marker done">2</div>
+        <div class="phase-body">
+          <h2 class="phase-title">목업 화면 설계</h2>
+          <span class="phase-dates">12월 27~28일 · 이틀</span>
+          <p class="phase-desc">앱에서 보여 줄 화면들을 목업으로 그렸어요. 주제·지역 사진·알람·사진 등록·좋아요/댓글 흐름을 담았어요.</p>
+          <ul class="phase-list">
+            <li>주제 목록 화면 (topic.html)</li>
+            <li>지역 사진 화면</li>
+            <li>알람 설정 화면</li>
+            <li>사진 등록 화면</li>
+            <li>좋아요·댓글 화면</li>
+          </ul>
+          <div class="phase-tag"><span class="done-tag">완료</span></div>
+        </div>
+      </div>
+
+      <!-- Phase 3: 완료 -->
+      <div class="phase">
+        <div class="phase-marker done">3</div>
+        <div class="phase-body">
+          <h2 class="phase-title">소개·성공 기준 문서</h2>
+          <span class="phase-dates">12월 28일 · 하루</span>
+          <p class="phase-desc">과제 소개와 지금 값·목표 값을 정리했어요. topic.html의 성공 기준 표를 바탕으로 만들었어요.</p>
+          <ul class="phase-list">
+            <li>intro.html — 과제 소개 (누가 쓰는지, 불편한 점, 성공 기준)</li>
+            <li>topic.html 성공 기준과 연결</li>
+          </ul>
+          <div class="phase-tag"><span class="done-tag">완료</span></div>
+        </div>
+      </div>
+
+      <!-- Phase 4: 진행 중 -->
+      <div class="phase">
+        <div class="phase-marker progress">4</div>
+        <div class="phase-body">
+          <h2 class="phase-title">GitHub 공개 업로드</h2>
+          <span class="phase-dates">12월 29일 · 오늘</span>
+          <p class="phase-desc">만들어진 HTML 파일들을 GitHub 저장소에 올리고, 공개 주소(Pages)도 연결해요.</p>
+          <ul class="phase-list">
+            <li>intro.html · roadmap.html 업로드</li>
+            <li>GitHub Pages 주소 확인</li>
+          </ul>
+          <div class="phase-tag"><span class="progress-tag">진행 중</span></div>
+        </div>
+      </div>
+
+      <!-- Phase 5: 예정 -->
+      <div class="phase">
+        <div class="phase-marker pending">5</div>
+        <div class="phase-body">
+          <h2 class="phase-title">발표 준비 &amp; 발표</h2>
+          <span class="phase-dates">12월 30일 이후</span>
+          <p class="phase-desc">목업 화면과 실제 동작의 차이를 발표에서 설명할 수 있게 준비해요.</p>
+          <ul class="phase-list">
+            <li>발표 자료 정리</li>
+            <li>목업 화면 흐름 시연 준비</li>
+            <li>실제 연동 예정 사항 설명 포인트 정리</li>
+          </ul>
+          <div class="phase-tag"><span class="pending-tag">예정</span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="next-section">
+      <h2>지금 집중하는 것</h2>
+      <p>4단계 GitHub 업로드가 끝나면, 5단계 발표 준비로 넘어가요. 필요하면 map.html 같은 추가 화면도 그때 함께 준비할 수 있어요.</p>
+    </div>
+
+    <p class="footnote">로드맵은 진행 상황에 따라 바뀔 수 있어요. 완료된 단계는 다시 돌아오지 않고, 진행 중·예정 단계만 갱신해요.</p>
+  </div>
+</body>
+</html>

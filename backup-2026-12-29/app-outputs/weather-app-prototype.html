@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>소셜 날씨 앱</title>
+<meta name="claude:search" content="휴대폰 앱처럼 눌러 보는 소셜 날씨 앱 발표용 프로토타입. 현재 위치와 갈 곳의 날씨를 비교하고, 지역 사진을 고르고 좋아요와 댓글을 남기고, 사진을 등록하고, 날씨 알람을 울려 볼 수 있다. 크림색 바탕에 굵은 먹선과 그림으로 된 화면. weather app prototype, clickable demo.">
+<style>
+:root{color-scheme:light;--bg:#fff3e0;--card:#fffdf8;--ink:#2d2a26;--muted:#6b5c50;--coral:#ff6b6b;--yellow:#ffd447;--mint:#a9e5b8;--sky:#8fd0f5;--brick:#9a3412}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--yellow);color:var(--ink);font:16px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+svg{display:block}
+
+/* 발표 화면: 왼쪽은 시연 순서, 오른쪽은 휴대폰 */
+.stage{min-height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(32px,7vw,110px);padding:20px 24px}
+.guide{width:min(360px,38vw)}
+.guide h1{font-size:clamp(34px,4.4vw,52px);line-height:1.1;font-weight:800;letter-spacing:-.03em}
+.guide>p{margin-top:12px}
+.guide ol{list-style:none;margin:26px 0 20px;padding:0;border-top:2px solid var(--ink)}
+.guide li{border-bottom:2px solid var(--ink)}
+.guide li button{width:100%;min-height:50px;padding:8px 10px;border:0;background:none;text-align:left;font-weight:700;font-size:17px}
+.guide li button:hover{background:#ffe07a}
+.guide li button[aria-current=step]{background:var(--ink);color:#fff}
+.guide small{display:block;margin-top:14px;font-size:14px}
+.phone{position:relative;flex:none;width:390px;height:min(844px,calc(100vh - 40px));border:10px solid var(--ink);border-radius:52px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;isolation:isolate;box-shadow:14px 14px 0 rgba(45,42,38,.22)}
+.status{position:absolute;z-index:3;top:0;left:0;right:0;height:38px;padding:9px 26px 0;display:flex;justify-content:space-between;font-size:14px;font-weight:700;pointer-events:none}
+.status.on{background:var(--bg);border-bottom:2px solid var(--ink)}
+.status i{width:24px;height:12px;margin-top:5px;border:2px solid var(--ink);border-radius:4px;background:linear-gradient(90deg,var(--ink) 75%,transparent 0)}
+
+#app{flex:1;min-height:0;display:flex;flex-direction:column}
+.screen{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-bottom:24px;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.pad{padding:54px 18px 0}
+.pad>h2{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.sub{color:var(--muted);font-size:14px}
+nav{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink);background:var(--card);padding:6px 8px 12px}
+nav button{border:0;background:none;min-height:50px;border-radius:14px;font-size:13px;font-weight:700;display:grid;justify-items:center;align-content:center;gap:1px}
+nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=page]{background:var(--yellow)}
+
+.btn{min-height:44px;padding:8px 16px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-weight:700;font-size:15px;box-shadow:3px 3px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.main{background:var(--ink);color:#fff;box-shadow:none}
+.btn.wide{width:100%;margin-top:12px;min-height:50px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{min-height:44px;padding:6px 14px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-weight:700;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff}
+
+/* 날씨 */
+.hero{position:relative;height:440px;border-bottom:2px solid var(--ink);overflow:hidden}
+.hero>svg{position:absolute;inset:0;width:100%;height:100%}
+.hero .txt{position:relative;padding:50px 20px 0}
+.hero .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hero h2{font-size:21px;font-weight:800;line-height:1.25}
+.hero h2 small{display:block;font-size:14px;font-weight:600}
+.temp{font-size:88px;font-weight:800;line-height:1;letter-spacing:-.05em;margin-top:8px}
+.cond{font-size:20px;font-weight:800}
+.meta{font-size:14px;font-weight:600}
+.busy .temp,.busy .cond,.busy .meta{opacity:.25}
+.block{padding:20px 18px 0}
+.block h3{font-size:20px;font-weight:800;margin-bottom:10px}
+.dest{margin-top:12px;border:2px solid var(--ink);border-radius:22px;overflow:hidden;background:var(--card);box-shadow:4px 4px 0 var(--ink)}
+.dest .pic{position:relative;height:128px;border-bottom:2px solid var(--ink)}
+.dest .pic svg{width:100%;height:100%}
+.dest .pic p{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px;padding:2px 14px;border:2px solid var(--ink);border-radius:16px;background:var(--card);font-weight:800}
+.dest .pic b{font-size:36px;line-height:1.25;letter-spacing:-.04em}
+.dest .say{padding:12px 16px 14px}
+.dest .say p:first-child{font-weight:800;font-size:17px}
+.strip{display:flex;gap:10px;overflow-x:auto;margin:0 -18px;padding:0 18px 6px;scrollbar-width:none}
+.strip button{flex:0 0 150px;padding:0;border:2px solid var(--ink);border-radius:16px;overflow:hidden;background:#fff;text-align:left;font-size:14px;font-weight:700}
+.strip svg,.strip img{width:100%;height:104px;object-fit:cover;border-bottom:2px solid var(--ink);display:block}
+.strip span{display:block;padding:7px 10px}
+.note{margin-top:18px;font-size:13px;color:var(--muted)}
+
+/* 사진 */
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0}
+.sort{display:flex;gap:14px}
+.sort button{border:0;background:none;padding:0;min-height:44px;font-size:15px;color:var(--muted)}
+.sort button[aria-pressed=true]{color:var(--ink);font-weight:800;box-shadow:inset 0 -3px 0 var(--coral)}
+.photo{border:2px solid var(--ink);border-radius:22px;overflow:hidden;background:#fff;box-shadow:4px 4px 0 var(--ink);margin-bottom:16px}
+.shot{display:block;width:100%;padding:0;border:0;border-bottom:2px solid var(--ink);background:none}
+.shot svg,.shot img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.info{padding:12px 14px}
+.info h3{font-size:17px;font-weight:800}
+.acts{display:flex;gap:8px;margin-top:10px}
+.acts button{min-height:44px;padding:6px 14px;border:2px solid var(--ink);border-radius:999px;background:#fff;font-weight:700;font-size:15px}
+.acts .like[aria-pressed=true]{background:var(--coral)}
+
+/* 입력 */
+form{display:grid;gap:18px;margin-top:18px}
+label,legend{font-weight:800;font-size:15px;padding:0;margin-bottom:6px;display:block}
+fieldset{border:0;margin:0;padding:0}
+input[type=text],input[type=date],input[type=time]{width:100%;min-height:48px;padding:10px 14px;border:2px solid var(--ink);border-radius:14px;background:#fff;font-size:16px}
+.two{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+.two input{padding-inline:10px}
+.pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pick button,.pick label{height:74px;margin:0;padding:0;border:2px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff;font-size:13px;line-height:1.25;display:grid;place-items:center;text-align:center;cursor:pointer}
+.pick svg{width:100%;height:100%}
+.pick [aria-pressed=true]{outline:4px solid var(--coral);outline-offset:0}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick label:focus-within{outline:3px solid var(--brick)}
+.preview{border:2px solid var(--ink);border-radius:20px;overflow:hidden;background:var(--mint);height:214px;display:grid;place-items:center;font-weight:700;margin-bottom:10px}
+.preview svg,.preview img{width:100%;height:210px;object-fit:cover;display:block}
+.err{color:#a8201a;font-weight:700;font-size:14px}
+.err:empty{display:none}
+.next{margin-top:18px;border:2px solid var(--ink);border-radius:22px;background:var(--mint);padding:14px 18px 16px}
+.next b{display:block;font-size:44px;line-height:1.15;font-weight:800;letter-spacing:-.03em}
+.next .btn{margin-top:10px}
+
+/* 겹쳐 뜨는 화면 */
+.over{position:absolute;inset:0;border-radius:41px;overflow:hidden;z-index:5;background:var(--bg);display:flex;flex-direction:column}
+.sheet .top{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:44px 18px 10px}
+.sheet .body{flex:1;overflow-y:auto;border-top:2px solid var(--ink);scrollbar-width:none}
+.sheet .body>svg,.sheet .body>img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-bottom:2px solid var(--ink)}
+.sheet ul{list-style:none;margin:14px 0 0;padding:0}
+.sheet li{padding:9px 0;border-top:1.5px solid #e3cfb8}
+.sheet form{flex:none;margin:0;display:flex;gap:8px;padding:10px 14px 18px;border-top:2px solid var(--ink);background:var(--card)}
+.sheet form input{flex:1}
+#splash>svg,#ring>svg{position:absolute;inset:0;width:100%;height:100%}
+.face{position:relative;flex:1;display:flex;flex-direction:column;padding:76px 26px 34px}
+.face h2{font-size:46px;line-height:1.1;font-weight:800;letter-spacing:-.035em}
+.face .btn{margin-top:auto;min-height:56px;font-size:18px}
+.face .btn+.btn{margin-top:10px}
+.face .age{margin-top:14px;font-weight:700}
+#ring .clock{font-size:80px;line-height:1.05;font-weight:800;letter-spacing:-.05em}
+#ring .words{font-size:21px;font-weight:800;line-height:1.4;margin-top:10px;padding:12px 16px;border:2px solid var(--ink);border-radius:18px;background:var(--card)}
+.toast{position:absolute;z-index:8;left:18px;right:18px;bottom:96px;padding:12px 16px;border-radius:16px;background:var(--ink);color:#fff;font-weight:700;font-size:15px;text-align:center}
+.toast:empty{display:none}
+
+@keyframes drop{to{transform:translateY(26px)}}
+@keyframes drift{to{transform:translateX(16px)}}
+@keyframes shake{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+.rain{animation:drop .8s linear infinite}.clouds{animation:drift 5s ease-in-out infinite alternate}
+.bell{width:62px;height:62px;fill:var(--yellow);stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round;animation:shake .35s linear infinite}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:760px){
+  body{background:var(--bg)}
+  .stage{padding:0;height:100%;min-height:0;display:block}
+  .guide,.status{display:none}
+  .phone{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}
+  .over{border-radius:0}
+  .pad{padding-top:24px}.hero .txt{padding-top:20px}.sheet .top{padding-top:14px}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <section class="guide" aria-label="시연 순서">
+    <h1>소셜 날씨 앱</h1>
+    <p>내가 있는 곳과 갈 곳의 날씨를, 그 동네 사람들이 올린 사진과 함께 봐요.</p>
+    <ol id="steps"></ol>
+    <button class="btn" id="restart" type="button">처음 상태로 되돌리기</button>
+    <small>발표용 프로토타입이에요. 날씨와 사진은 시연용 데이터이고, 입력한 내용은 저장되지 않아요.</small>
+  </section>
+
+  <main class="phone" id="phone">
+    <div class="status" id="status" aria-hidden="true"><span id="now"></span><i></i></div>
+    <div id="app">
+      <div class="screen" id="screen"></div>
+      <nav id="nav" aria-label="메뉴"></nav>
+    </div>
+    <div class="over" id="splash" role="dialog" aria-label="시작 화면"></div>
+    <div class="over sheet" id="sheet" role="dialog" aria-modal="true" aria-label="사진 자세히 보기" hidden></div>
+    <div class="over" id="ring" role="alertdialog" aria-modal="true" aria-label="날씨 알람" hidden></div>
+    <div class="toast" id="toast" role="status"></div>
+  </main>
+</div>
+
+<script>
+{
+/* ── 시연용 데이터: 발표 전에 값을 바꾸려면 여기만 고치면 돼요 ── */
+const WEATHER = {
+  강남:{condition:"맑음",temp:4,humidity:45,wind:2,time:"10:30"},
+  마포:{condition:"구름 많음",temp:2,humidity:60,wind:3,time:"10:30"},
+  노원:{condition:"비",temp:1,humidity:80,wind:4,time:"10:30"}
+};
+const PHOTOS = [
+  {id:1,region:"강남",caption:"햇살 좋은 한강 산책",condition:"맑음",likes:18,time:"2026-12-22T09:10:00",art:"river"},
+  {id:2,region:"강남",caption:"카페 창가 오후",condition:"맑음",likes:9,time:"2026-12-22T08:40:00",art:"cafe"},
+  {id:3,region:"강남",caption:"가로수길 겨울 빛",condition:"맑음",likes:14,time:"2026-12-21T21:20:00",art:"trees"},
+  {id:4,region:"마포",caption:"여의도 공원 노을",condition:"구름 많음",likes:22,time:"2026-12-22T10:05:00",art:"sunset"},
+  {id:5,region:"마포",caption:"골목 카페",condition:"구름 많음",likes:7,time:"2026-12-22T07:50:00",art:"alley"},
+  {id:6,region:"마포",caption:"한강 다리 위",condition:"구름 많음",likes:11,time:"2026-12-21T18:30:00",art:"bridge"},
+  {id:7,region:"노원",caption:"비 오는 동네",condition:"비",likes:16,time:"2026-12-22T09:45:00",art:"rain"},
+  {id:8,region:"노원",caption:"우산 쓴 아침",condition:"비",likes:5,time:"2026-12-22T08:15:00",art:"umbrella"},
+  {id:9,region:"노원",caption:"겨울 공원",condition:"비",likes:13,time:"2026-12-21T20:00:00",art:"park"}
+];
+const ADVICE = {"맑음":"맑아도 쌀쌀하니 따뜻하게 입으세요.","구름 많음":"두꺼운 겉옷과 목도리를 챙기세요.","비":"우산과 따뜻한 겉옷을 챙기세요."};
+const VOICES = {기본:{pitch:1,rate:1,notes:[660,880]},부드럽게:{pitch:.8,rate:.85,notes:[440,554]},밝게:{pitch:1.4,rate:1.1,notes:[880,1175]}};
+const REGIONS = Object.keys(WEATHER), PAGE = 5;
+
+/* ── 도구 ── */
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const two = n => String(n).padStart(2,"0");
+const ymd = d => d.getFullYear()+"-"+two(d.getMonth()+1)+"-"+two(d.getDate());
+const hm = d => two(d.getHours())+":"+two(d.getMinutes());
+const when = t => { const d = new Date(t); return (d.getMonth()+1)+"월 "+d.getDate()+"일 "+hm(d); };
+const day = d => new Intl.DateTimeFormat("ko-KR",{month:"long",day:"numeric",weekday:"short"}).format(d);
+
+/* ── 그림 ── */
+const INK = 'stroke="#2d2a26" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const svg = (inner, box="0 0 400 300", fit="xMidYMid slice") => `<svg viewBox="${box}" preserveAspectRatio="${fit}" aria-hidden="true">${inner}</svg>`;
+const R = (x,y,w,h,f,r=0,s=INK) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${s}/>`;
+const C = (x,y,r,f,s=INK) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${s}/>`;
+const P = (d,f="none",s=INK) => `<path d="${d}" fill="${f}" ${s}/>`;
+const bg = f => R(-10,-10,420,320,f,0,"");
+const sun = (x,y,r) => C(x,y,r,"#ffd447")+[0,45,90,135,180,225,270,315].map(a=>`<path d="M0 ${-r-9}V${-r-20}" transform="translate(${x} ${y}) rotate(${a})" ${INK}/>`).join("");
+const cloud = (x,y,s=1,f="#fff") => `<g transform="translate(${x} ${y}) scale(${s})">${P("M20 50a22 22 0 0 1 4-43a34 34 0 0 1 62-6a27 27 0 0 1 20 49z",f)}</g>`;
+const drops = (x0,x1,y0,y1) => { let o=""; for(let y=y0,i=0;y<y1;y+=26,i++) for(let x=x0+(i%2)*18;x<x1;x+=36) o+=`M${x} ${y}l-4 12`; return `<g class="rain">${P(o,"none",'stroke="#fff" stroke-width="3.5" stroke-linecap="round"')}</g>`; };
+const wins = (x,y,c,r,gx=16,gy=20,f="#ffe58a") => { let o=""; for(let i=0;i<c;i++)for(let j=0;j<r;j++)o+=R(x+i*gx,y+j*gy,8,10,f,0,""); return o; };
+const tree = (x,y,s=1,f="#5fb878") => `<g transform="translate(${x} ${y}) scale(${s})">${P("M0 0V-40")}${C(0,-58,26,f)}</g>`;
+const bare = (x,y,s=1) => `<g transform="translate(${x} ${y}) scale(${s})">${P("M0 0V-90M0-45l-26-26M0-55l24-28M0-72l-14-24M0-72l16-26M-14-59v-20M13-70l16-4","none",'stroke="#5a3d2b" stroke-width="7" stroke-linecap="round"')}</g>`;
+const person = (x,y,f) => C(x,y-46,9,"#ffd9b8")+P(`M${x-11} ${y-10}q0-26 11-26t11 26zM${x-5} ${y-10}v10M${x+5} ${y-10}v10`,f);
+const waves = (y,f="#fff") => P(`M30 ${y}h46M130 ${y+14}h60M250 ${y+2}h40M330 ${y+18}h44`,"none",`stroke="${f}" stroke-width="4" stroke-linecap="round"`);
+
+const ART = {
+  river:()=>bg("#a6dcff")+sun(312,66,28)+P("M-5 170q60-50 130-20t130-14t150 20v60H-5z","#8fd19e")+R(40,96,30,60,"#ffb3a7")+R(74,76,34,80,"#fff")+wins(82,86,2,3)+R(-5,176,410,70,"#4fa9dd")+waves(196)+P("M-5 246q200-36 410 0v60H-5z","#ffe3a8")+tree(56,262,1.2)+person(180,274,"#ff6b6b")+person(212,276,"#ffd447"),
+  cafe:()=>bg("#c98a5a")+R(40,24,320,184,"#bfe6ff",8)+sun(300,78,24)+P("M42 170q80-40 160-10t156-16v62H42z","#8fd19e")+P("M200 24v184M40 112h320")+R(-5,222,410,90,"#8a5636")+P("M128 176h74v30a24 24 0 0 1-24 24h-26a24 24 0 0 1-24-24z","#fff")+P("M202 186q24 0 22 16t-26 14")+R(110,230,112,9,"#ffd447",4)+P("M150 164q-10-12 0-24t0-24M178 164q-10-12 0-24t0-24","none",'stroke="#fff" stroke-width="5" stroke-linecap="round"')+R(262,210,70,20,"#ff6b6b",3)+R(268,194,60,16,"#a9e5b8",3),
+  trees:()=>bg("#ffe2b8")+C(200,128,36,"#ffd447")+R(0,96,70,130,"#f4a58a")+wins(12,110,3,5)+R(330,82,80,150,"#a9c8e8")+wins(342,98,3,5)+P("M150 310L188 176h24L262 310z","#fff7ea")+P("M-5 310V226h160L130 310zM405 310V226H244l30 84z","#e8c79a")+bare(96,262,1.5)+bare(150,226,.9)+bare(300,264,1.5)+bare(250,226,.9)+person(204,268,"#4fa9dd"),
+  sunset:()=>bg("#ff9d76")+R(-10,-10,420,90,"#f2789f",0,"")+C(206,172,54,"#ffe07a")+cloud(38,44,.9,"#ffc6b0")+cloud(270,72,.8,"#ffc6b0")+R(300,92,26,100,"#7a4a63")+R(332,64,34,128,"#7a4a63")+wins(340,76,2,5)+R(-5,190,410,120,"#5d8a5a")+P("M-5 250q180-50 410 0v60H-5z","#3f6b4a")+tree(66,234,1.5,"#3f6b4a")+tree(116,226,1,"#3f6b4a")+P("M196 262h76M204 262v18M264 262v18M196 246h76","none",'stroke="#2d2a26" stroke-width="6" stroke-linecap="round"'),
+  alley:()=>bg("#cfe0e6")+cloud(150,20,.8)+P("M-5-5h135v240L-5 290z","#e8a07e")+P("M405-5H270v240l135 55z","#f3d9a4")+P("M130 235h140l135 60v15H-5v-15z","#b9a690")+R(24,110,74,60,"#ffe58a",4)+P("M14 110l10-26h76l10 26z","#ff6b6b")+R(296,130,54,116,"#6b4a35",4)+C(340,190,4,"#ffd447")+R(290,78,72,30,"#2d2a26",6)+P("M306 86h16v6a8 8 0 0 1-16 0zM334 93h16","none",'stroke="#ffd447" stroke-width="4"')+P("M130 60q70 26 140 0")+[160,200,240].map(x=>C(x,76,6,"#ffd447")).join("")+P("M182 250h36l-6 22h-24z","#d9764a")+C(200,238,20,"#5fb878"),
+  bridge:()=>bg("#c3d9ea")+cloud(30,28,1)+cloud(240,48,1.1)+P("M-5 170q70-36 140-12t130-16t140 14v40H-5z","#93b8a0")+R(-5,186,410,130,"#5a9cc4")+waves(214)+waves(262)+P("M-5 156h410v18H-5z","#ff6b6b")+P("M20 156q80-104 160 0M180 156q80-104 160 0M340 156q40-52 80-70","none",'stroke="#2d2a26" stroke-width="6"')+P("M60 156v-38M100 156v-52M140 156v-38M220 156v-38M260 156v-52M300 156v-38")+R(168,174,24,58,"#e9e2d6")+R(328,174,24,58,"#e9e2d6")+R(88,138,42,18,"#ffd447",5)+C(98,157,5,"#2d2a26")+C(120,157,5,"#2d2a26"),
+  rain:()=>bg("#8aa6bf")+cloud(40,16,1.1,"#dfe8ee")+cloud(220,8,1.3,"#dfe8ee")+R(20,140,84,130,"#f3d9a4")+P("M10 142l52-40 52 40z","#c65a45")+wins(38,164,3,3,22,30)+R(134,120,98,150,"#e8a07e")+wins(148,136,4,4,21,30)+R(262,152,110,118,"#d5e3d0")+P("M250 154l66-46 66 46z","#4f7f94")+wins(282,174,4,2,22,34)+R(-5,268,410,42,"#5e7184")+P("M60 288h90M220 292h120","none",'stroke="#a9c3d8" stroke-width="5" stroke-linecap="round"')+drops(10,400,84,270),
+  umbrella:()=>bg("#9fc0cf")+drops(6,400,0,290)+R(-5,250,410,60,"#6c8795")+`<ellipse cx="200" cy="272" rx="110" ry="14" fill="#a9ccd9"/>`+P("M168 150h64l16 90h-96z","#4f7f94")+C(200,140,24,"#ffd9b8")+P("M180 240v24M220 240v24","none",'stroke="#2d2a26" stroke-width="12" stroke-linecap="round"')+P("M82 124a118 104 0 0 1 236 0q-20-18-39 0q-20-18-39 0q-20-18-40 0q-20-18-39 0q-20-18-40 0q-19-18-39 0z","#ffd447")+P("M161 124q4-70 39-104q35 34 39 104M200 20V8"),
+  park:()=>bg("#b9cbd8")+cloud(120,14,1.2,"#e6edf1")+P("M-5 190l90-92 66 60 80-84 174 116v30H-5z","#8ba3ad")+P("M211 94l20-20 32 21-18 10-14-8-10 10z","#fff")+R(-5,206,410,110,"#eef3f2")+P("M150 310q20-60 60-104h20q0 50 60 104z","#d2c3ac")+bare(70,268,1.6)+bare(330,272,1.7)+bare(262,222,.8)+drops(10,400,30,230)+P("M108 262h64M116 262v16M164 262v16M108 248h64","none",'stroke="#7a4f35" stroke-width="7" stroke-linecap="round"'),
+  rainbow:()=>bg("#a6dcff")+["#ff6b6b","#ffd447","#7fd08f","#4f8fd0"].map((c,i)=>P(`M${50+i*16} 230a${150-i*16} ${150-i*16} 0 0 1 ${300-i*32} 0`,"none",`stroke="${c}" stroke-width="17"`)).join("")+cloud(-6,170,1.1)+cloud(280,166,1.1)+P("M-5 240q200-40 410 0v70H-5z","#7fc98f"),
+  night:()=>bg("#27365e")+C(310,62,26,"#fff0b8")+[[40,40],[110,70],[180,30],[240,80],[370,120]].map(p=>C(p[0],p[1],3,"#fff","")).join("")+R(20,120,70,190,"#4a5f94")+wins(32,134,3,8)+R(104,76,84,230,"#5d6fa8")+wins(118,92,4,9,17)+R(204,140,70,170,"#4a5f94")+wins(216,154,3,7)+R(290,104,90,200,"#5d6fa8")+wins(304,120,4,8,19),
+  puddle:()=>bg("#b7c7bf")+R(-5,150,410,160,"#8d9a94")+`<ellipse cx="206" cy="226" rx="150" ry="50" fill="#a6dcff" ${INK}/>`+C(254,222,20,"#ffd447")+P("M96 230h54M190 252h70","none",'stroke="#fff" stroke-width="5" stroke-linecap="round"')+P("M130 90v78h-6q-34 4-34 24h84V90z","#ff6b6b")+P("M212 84v78h-6q-34 4-34 24h84V84z","#ff6b6b")+P("M130 106h44M212 100h44")
+};
+/* 지역 풍경 + 날씨 하늘 */
+const SKY = {"맑음":["#9adbff","#fff0c2"],"구름 많음":["#c2d8e6","#eef0e4"],"비":["#93b0c8","#cfdde4"]};
+let uid = 0;
+const scenery = (region, small) => {
+  const cond = WEATHER[region].condition, [a,b] = SKY[cond], g = "g"+(++uid);
+  const land = {
+    강남:()=>R(14,250,56,170,"#ffb3a7")+wins(25,264,3,6)+R(84,196,62,220,"#fff")+wins(96,212,3,8)+P("M166 410V170l34-30 34 30v240z","#7fc4ec")+wins(182,184,3,9,14)+R(250,226,58,190,"#ffd447")+wins(262,242,3,7,16,20,"#fff")+R(322,264,66,150,"#a9e5b8")+wins(334,278,3,5,18)+tree(40,392,.9)+tree(156,392,.8)+tree(306,392,.9),
+    마포:()=>P("M-5 280q60-44 130-14t120-20t165 24v70H-5z","#8fc79b")+R(-5,310,410,100,"#5fb0dc")+waves(336)+P("M20 288q70-92 140 0M160 288q70-92 140 0M300 288q60-80 120-40","none",'stroke="#2d2a26" stroke-width="6"')+P("M55 288v-34M90 288v-46M125 288v-34M195 288v-34M230 288v-46M265 288v-34M340 288v-34")+R(-10,286,420,16,"#ff6b6b")+R(149,302,22,50,"#efe6d6")+R(289,302,22,50,"#efe6d6"),
+    노원:()=>P("M-5 330L70 222l50 46 78-104 72 92 48-44 92 118v80H-5z","#7fa893")+P("M176 194l22-30 24 31-14 10-12-9-10 8z","#eef3ee")+[[20,268],[98,284],[238,276],[318,260]].map(p=>R(p[0],p[1],58,150,"#fdf1dc")+wins(p[0]+11,p[1]+14,3,5)).join("")+tree(90,398,.9,"#4f9d69")+tree(226,398,1,"#4f9d69")
+  }[region]();
+  const air = cond==="맑음" ? sun(small?330:322,small?190:128,small?22:34)
+    : `<g class="clouds">${cloud(240,small?160:96,small?.8:1.1)}${cloud(small?170:286,small?196:190,.7)}</g>`+(cond==="비"?drops(6,410,small?200:214,390):"");
+  const front = cond==="비", ground = small?land:`<g transform="translate(0 84)">${land}</g>`;
+  return svg(`<defs><linearGradient id="${g}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>${R(-10,-60,420,500,`url(#${g})`,0,"")}${front?ground+air:air+ground}`, small?"0 160 400 180":"0 0 400 400", small?"xMidYMid slice":"xMidYMax slice");
+  };
+
+  /* ── 21st.dev 정적 닷 매트릭스 ── */
+  function dotSky(region, small){
+    const cond = WEATHER[region].condition;
+    const cols = small ? 23 : 46;
+    const rows = small ? 14 : 28;
+    const dot = 6, pitch = 8;
+    const w = cols*pitch, h = rows*pitch;
+    const gradId = 'dot-sky-'+region.replace(/[^a-zA-Z0-9]/g,'-')+'-'+small;
+    let dots = '';
+    const skyTop = Math.round(rows*0.62);
+    for(let r=0;r<rows;r++){
+      for(let c=0;c<cols;c++){
+        const x=c*pitch, y=r*pitch;
+        let cls='fill-weather-ink-off';
+        if(cond==='맑음'){
+          const sx=cols-6, sy=5, d=Math.hypot(c-sx,r-sy);
+          if(d<5) cls='fill-weather-ink-sun';
+          else if((c===4&&r===9)||(c===14&&r===12)||(c===22&&r===14)) cls='fill-weather-ink-cloud';
+        }else if(cond==='구름 많음'){
+          if(r>2&&r<rows-3&&((c%3===0)||(r%3===0))){
+            if((c+r)%6===0) cls='fill-weather-ink-cloudDark';
+            else if((c+r)%6===2||(c+r)%6===4) cls='fill-weather-ink-cloud';
+          }
+          if(c>=cols-8&&c<=cols-2&&r>=2&&r<=6&&(c+r)%3===0) cls='fill-weather-ink-sun';
+        }else if(cond==='비'){
+          if(r<skyTop){
+            if((c+r)%3===0) cls='fill-weather-ink-cloudDark';
+            else if((c+r)%3===1) cls='fill-weather-ink-cloud';
+          }else cls='fill-weather-ink-rain';
+          if(c>=cols-7&&c<=cols-1&&r>=1&&r<=5&&(c+r)%2===0) cls='fill-weather-ink-cloud';
+        }
+        dots+=`<rect x="${x}" y="${y}" width="${dot}" height="${dot}" class="${cls}" rx="1"/>`;
+      }
+    }
+    dots=`<rect x="0" y="0" width="${w}" height="${h}" fill="url(#${gradId})" class="fill-weather-ink-off" style="opacity:0.4"/>`+dots;
+    const gy=(rows-1)*pitch;
+    for(let c=0;c<cols;c++){
+      const x=c*pitch;
+      dots+=`<rect x="${x}" y="${gy}" width="${dot}" height="${dot}" class="fill-weather-ink-hz"/>`;
+    }
+    for(let level=0;level<4;level++){
+      const leftEnd=Math.floor(cols*(0.42*(1-level/4)));
+      const rightStart=Math.ceil(cols*(0.58+level/4*0.1));
+      for(let c=0;c<=leftEnd;c++){
+        const x=c*pitch, y=gy-(level+1)*pitch;
+        if(y>=0) dots+=`<rect x="${x}" y="${y}" width="${dot}" height="${dot}" class="fill-weather-ink-hill"/>`;
+      }
+      for(let c=rightStart;c<cols;c++){
+        const x=c*pitch, y=gy-(level+1)*pitch;
+        if(y>=0) dots+=`<rect x="${x}" y="${y}" width="${dot}" height="${dot}" class="fill-weather-ink-hill"/>`;
+      }
+    }
+    if(cond==='맑음'){
+      const bx=Math.floor(cols*0.55);
+      dots+=`<rect x="${(bx-1)*pitch}" y="${3*pitch}" width="${dot}" height="${dot}" class="fill-weather-ink-bird"/>`;
+      dots+=`<rect x="${bx*pitch}" y="${(3+1)*pitch}" width="${dot}" height="${dot}" class="fill-weather-ink-bird"/>`;
+      dots+=`<rect x="${(bx+1)*pitch}" y="${3*pitch}" width="${dot}" height="${dot}" class="fill-weather-ink-bird"/>`;
+    }
+    if(cond==='비'){
+      const lx=Math.floor(cols*0.4);
+      for(let i=0;i<3;i++){
+        const yy=gy-3*pitch-i*2*pitch;
+        dots+=`<rect x="${lx*pitch}" y="${yy}" width="${dot}" height="${dot}" class="fill-weather-ink-bolt"/>`;
+        dots+=`<rect x="${(lx+1)*pitch}" y="${yy+pitch}" width="${dot}" height="${dot}" class="fill-weather-ink-bolt"/>`;
+      }
+    }
+    const svgInner=`<defs><linearGradient id="${gradId}" x2="0" y2="1"><stop offset="0" stop-color="#9adbff"/><stop offset="1" stop-color="#fff0c2"/></linearGradient></defs><rect x="0" y="0" width="${w}" height="${h}" fill="url(#${gradId})" class="fill-weather-ink-off" style="opacity:0.45"/>`+dots;
+    return svg(svgInner,`0 0 ${w} ${h}`,small?'xMidYMid slice':'xMidYMax slice');
+  };
+const pic = p => p.src ? `<img src="${esc(p.src)}" alt="${esc(p.caption||"고른 사진")}">` : svg(ART[p.art]());
+
+/* ── 상태 ── */
+let S, timer = 0, toastTimer = 0, audio = null, backTo = null;
+const fresh = () => ({tab:"home",here:"강남",dest:"마포",busy:false,region:"전체",sort:"likes",shown:PAGE,photos:PHOTOS.map(p=>({...p})),liked:new Set(),comments:{},draft:{region:"강남",art:"",src:"",caption:""},form:null,alarm:null,open:0});
+
+const say = t => { $("toast").textContent = t; clearTimeout(toastTimer); toastTimer = setTimeout(()=>$("toast").textContent="",2600); };
+const list = () => S.photos.filter(p=>S.region==="전체"||p.region===S.region).sort((a,b)=>S.sort==="latest"?new Date(b.time)-new Date(a.time):b.likes-a.likes);
+const chips = (act,items,on) => `<div class="chips">${items.map(r=>`<button type="button" data-act="${act}" data-v="${r}" aria-pressed="${r===on}">${r}</button>`).join("")}</div>`;
+const likeBtn = p => `<button type="button" class="like" data-act="like" data-v="${p.id}" aria-pressed="${S.liked.has(p.id)}" aria-label="좋아요 ${p.likes}">♥ ${p.likes}</button>`;
+
+/* ── 화면 ── */
+const compare = () => {
+  if (S.here===S.dest) return "지금 있는 곳과 같은 지역이에요.";
+  const d = WEATHER[S.dest].temp-WEATHER[S.here].temp;
+  return d ? `지금 있는 곳보다 ${Math.abs(d)}° ${d>0?"높아요":"낮아요"}.` : "지금 있는 곳과 기온이 같아요.";
+};
+const VIEWS = {
+  home(){
+    const w = WEATHER[S.here], d = WEATHER[S.dest];
+    const near = S.photos.filter(p=>p.region===S.dest).sort((a,b)=>b.likes-a.likes);
+    return `<div class="hero ${S.busy?"busy":""}">${dotSky(S.here,false)}<div class="txt">
+      <div class="row"><h2><small>현재 위치</small>${S.busy?"위치 확인 중":"서울 "+S.here}</h2><button type="button" class="btn" data-act="refresh" ${S.busy?"disabled":""}>새로고침</button></div>
+      <p class="temp">${w.temp}°</p><p class="cond">${w.condition}</p><p class="meta">습도 ${w.humidity}% · 바람 ${w.wind}m/s · ${w.time} 기준</p></div></div>
+    <section class="block"><h3>갈 곳</h3>${chips("dest",REGIONS,S.dest)}
+      <div class="dest"><div class="pic">${scenery(S.dest,true)}<p><b>${d.temp}°</b>${d.condition}</p></div>
+      <div class="say"><p>${compare()} ${ADVICE[d.condition]}</p><p class="sub">습도 ${d.humidity}% · 바람 ${d.wind}m/s · ${d.time} 기준</p></div></div></section>
+    <section class="block"><h3>${S.dest}에서 올라온 사진</h3><div class="strip">${near.map(p=>`<button type="button" data-act="open" data-v="${p.id}">${pic(p)}<span>${esc(p.caption)}</span></button>`).join("")}</div>
+      <button type="button" class="btn wide" data-act="more-region">${S.dest} 사진 모두 보기</button><p class="note">날씨는 시연용 데이터예요.</p></section>`;
+  },
+  photos(){
+    const all = list(), some = all.slice(0,S.shown), left = all.length-some.length;
+    return `<div class="pad"><h2>지역 사진</h2><div style="margin-top:14px">${chips("region",["전체",...REGIONS],S.region)}</div>
+      <div class="bar"><span class="sub">${all.length}장 중 ${some.length}장</span><div class="sort"><button type="button" data-act="sort" data-v="likes" aria-pressed="${S.sort==="likes"}">좋아요순</button><button type="button" data-act="sort" data-v="latest" aria-pressed="${S.sort==="latest"}">최신순</button></div></div>
+      ${some.map(p=>`<article class="photo"><button type="button" class="shot" data-act="open" data-v="${p.id}" aria-label="${esc(p.caption)} 자세히 보기">${pic(p)}</button><div class="info"><h3>${esc(p.caption)}</h3><p class="sub">${p.region} · ${p.condition} · ${when(p.time)}</p><div class="acts">${likeBtn(p)}<button type="button" data-act="open" data-v="${p.id}">댓글 ${(S.comments[p.id]||[]).length}</button></div></div></article>`).join("")}
+      ${left?`<button type="button" class="btn wide" data-act="more">더보기 (남은 ${left}장)</button>`:""}</div>`;
+  },
+  add(){
+    const d = S.draft, samples = {rainbow:"무지개",night:"밤 풍경",puddle:"물웅덩이"};
+    return `<div class="pad"><h2>사진 등록</h2><p class="sub">지금 동네 날씨를 사진으로 알려 주세요.</p>
+    <form id="add-form" novalidate><div><div class="preview">${d.src||d.art?pic(d):"사진을 골라 주세요"}</div>
+      <div class="pick"><label for="file" style="font-weight:800">내 사진<br>고르기<input type="file" id="file" accept="image/*"></label>${Object.keys(samples).map(k=>`<button type="button" data-act="sample" data-v="${k}" aria-label="예시 그림: ${samples[k]}" aria-pressed="${d.art===k}">${svg(ART[k]())}</button>`).join("")}</div><p class="sub" style="margin-top:6px">사진이 없으면 예시 그림을 눌러 보세요.</p></div>
+      <fieldset><legend>지역</legend>${chips("draft-region",REGIONS,d.region)}</fieldset>
+      <div><label for="caption">한 줄 설명</label><input type="text" id="caption" maxlength="40" placeholder="예: 비 갠 뒤 골목" autocomplete="off" value="${esc(d.caption)}"></div>
+      <p class="err" id="add-err" role="alert"></p><button class="btn main" style="min-height:52px">등록하기</button></form></div>`;
+  },
+  alarm(){
+    const f = S.form, a = S.alarm;
+    return `<div class="pad"><h2>날씨 알람</h2><p class="sub">알람이 울릴 때 갈 곳의 날씨도 함께 알려 줘요.</p>
+    ${a?`<section class="next" aria-label="설정된 알람"><b>${hm(a.at)}</b><p style="font-weight:700">${day(a.at)} · ${a.region} 날씨 · ${a.voice} 보이스</p><button type="button" class="btn" data-act="clear-alarm">알람 끄기</button></section>`:""}
+    <form id="alarm-form" novalidate><fieldset><legend>알람 보이스</legend>${chips("voice",Object.keys(VOICES),f.voice)}</fieldset>
+      <fieldset><legend>날씨를 들을 곳</legend>${chips("alarm-region",REGIONS,f.region)}</fieldset>
+      <div class="two"><div><label for="date">날짜</label><input type="date" id="date" value="${f.date}"></div><div><label for="time">시간</label><input type="time" id="time" value="${f.time}"></div></div>
+      <p class="err" id="alarm-err" role="alert"></p>
+      <div><button class="btn main" style="width:100%;min-height:52px">알람 맞추기</button><button type="button" class="btn wide" data-act="soon">5초 뒤에 울려 보기</button><button type="button" class="btn wide" data-act="reset-form">설정 초기화</button></div>
+      <p class="sub">이 화면을 열어 둔 동안에만 울려요.</p></form></div>`;
+  }
+};
+const TABS = [["home","날씨",'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300L19 19M19 5l-1.700 1.700M6.700 17.300L5 19"/>'],["photos","사진",'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M4 17l5-5 4 4 3-3 4 4"/><circle cx="16" cy="9" r="1"/>'],["add","등록",'<path d="M12 5v14M5 12h14"/>'],["alarm","알람",'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 22h4"/>']];
+const STEPS = [["home","날씨 비교하기"],["photos","지역 사진 고르기"],["photos","좋아요와 댓글 남기기","open"],["add","사진 등록하기"],["alarm","날씨 알람 받기"]];
+let step = 0;
+
+const draw = top => {
+  const s = $("screen"), y = s.scrollTop;
+  s.innerHTML = VIEWS[S.tab]();
+  s.scrollTop = top?0:y;
+  $("nav").innerHTML = TABS.map(([k,n,i])=>`<button type="button" data-act="tab" data-v="${k}" ${k===S.tab?'aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg>${n}</button>`).join("");
+  $("steps").innerHTML = STEPS.map((x,i)=>`<li><button type="button" data-step="${i}" ${i===step?'aria-current="step"':""}>${x[1]}</button></li>`).join("");
+};
+const go = tab => { $("toast").textContent = ""; S.tab = tab; step = STEPS.findIndex(x=>x[0]===tab); draw(true); };
+const cover = (el,on) => { el.hidden = !on; $("app").inert = !$("splash").hidden||!$("sheet").hidden||!$("ring").hidden; $("sheet").inert = !$("ring").hidden; };
+
+const drawSheet = () => {
+  const p = S.photos.find(x=>x.id===S.open), c = S.comments[p.id]||[];
+  $("sheet").innerHTML = `<div class="top"><strong>${p.region} · ${p.condition}</strong><button type="button" class="btn" data-act="close">닫기</button></div>
+  <div class="body">${pic(p)}<div class="info" style="padding:16px 18px"><h3 style="font-size:21px">${esc(p.caption)}</h3><p class="sub">${when(p.time)}</p><div class="acts">${likeBtn(p)}${p.mine?`<button type="button" data-act="remove" data-v="${p.id}">내 사진 삭제</button>`:""}</div>
+  <ul aria-label="댓글">${c.length?c.map(t=>`<li><strong>나</strong> ${esc(t)}</li>`).join(""):'<li class="sub">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</li>'}</ul></div></div>
+  <form id="comment-form" novalidate><input type="text" id="comment" maxlength="100" placeholder="댓글 달기" aria-label="댓글" autocomplete="off"><button class="btn main">등록</button></form>`;
+};
+const openPhoto = id => { S.open = id; backTo = `[data-act=open][data-v="${id}"]`; drawSheet(); cover($("sheet"),true); $("sheet").querySelector("[data-act=close]").focus(); };
+const closePhoto = () => { cover($("sheet"),false); S.open = 0; if(step===2) step = 1; draw(); $("screen").querySelector(backTo)?.focus({preventScroll:true}); };
+
+/* ── 알람 ── */
+const defaults = () => { const d = new Date(); d.setDate(d.getDate()+1); return {voice:"기본",region:S.dest,date:ymd(d),time:"07:30"}; };
+const wakeAudio = () => { try { audio = audio||new (window.AudioContext||window.webkitAudioContext)(); audio.resume(); } catch(e){} };
+const chime = v => { if(!audio) return; VOICES[v].notes.forEach((f,i)=>{ const o=audio.createOscillator(), g=audio.createGain(), t=audio.currentTime+i*.22; o.frequency.value=f; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.25,t+.03); g.gain.exponentialRampToValueAtTime(.0001,t+.5); o.connect(g).connect(audio.destination); o.start(t); o.stop(t+.55); }); };
+const hush = () => { clearInterval(timer); timer = 0; try { speechSynthesis.cancel(); } catch(e){} };
+const ringNow = a => {
+  S.alarm = null; if(S.tab==="alarm") keepForm(); draw();
+  const w = WEATHER[a.region], words = `서울 ${a.region}은(는) 지금 ${w.condition}, ${w.temp}도예요. ${ADVICE[w.condition]}`.replace("은(는)",a.region==="마포"?"는":"은");
+  $("ring").innerHTML = scenery(a.region)+`<div class="face"><svg class="bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21.500h4"/></svg><p class="clock">${hm(a.at)}</p><p class="words">${words}</p><button type="button" class="btn main" data-act="stop">알람 끄기</button><button type="button" class="btn" data-act="see">날씨 자세히 보기</button></div>`;
+  $("ring").dataset.region = a.region;
+  cover($("ring"),true); $("ring").querySelector("[data-act=stop]").focus();
+  hush(); chime(a.voice);
+  let n = 0; timer = setInterval(()=>{ if(++n>20) return hush(); if(n!==1 && n<6) return; chime(a.voice); },1400);
+  try { const u = new SpeechSynthesisUtterance(words); u.lang="ko-KR"; u.pitch=VOICES[a.voice].pitch; u.rate=VOICES[a.voice].rate; setTimeout(()=>{ if(!$("ring").hidden) speechSynthesis.speak(u); },900); } catch(e){}
+};
+const stopRing = () => { hush(); cover($("ring"),false); };
+const keepForm = () => { if($("date")){ S.form.date=$("date").value; S.form.time=$("time").value; } };
+const setAlarm = at => { wakeAudio(); S.alarm = {at,voice:S.form.voice,region:S.form.region}; draw(true); };
+
+/* ── 동작 ── */
+const ACT = {
+  start(){ cover($("splash"),false); },
+  tab(v){ go(v); },
+  refresh(){ // 시연용: 실제 위치 대신 강남 → 마포 → 노원 순서로 바뀌어요.
+    S.busy = true; draw(); const mine = S;
+    setTimeout(()=>{ if(S!==mine) return; S.here = REGIONS[(REGIONS.indexOf(S.here)+1)%REGIONS.length]; S.busy=false; if(S.tab==="home") draw(); say("서울 "+S.here+" 날씨로 바꿨어요."); },700); },
+  dest(v){ S.dest = v; if(!S.alarm) S.form.region = v; draw(); },
+  "more-region"(){ S.region=S.dest; S.shown=PAGE; go("photos"); },
+  region(v){ S.region=v; S.shown=PAGE; draw(true); },
+  sort(v){ S.sort=v; S.shown=PAGE; draw(true); },
+  more(){ S.shown+=PAGE; draw(); },
+  like(v){ const p=S.photos.find(x=>x.id===+v), on=S.liked.has(p.id); on?S.liked.delete(p.id):S.liked.add(p.id); p.likes+=on?-1:1;
+    document.querySelectorAll(`.like[data-v="${v}"]`).forEach(b=>{ b.outerHTML = likeBtn(p); }); (S.open?$("sheet"):$("screen")).querySelector(`.like[data-v="${v}"]`).focus(); },
+  open(v){ openPhoto(+v); },
+  close(){ closePhoto(); },
+  remove(v){ const p=S.photos.find(x=>x.id===+v); if(p.src) URL.revokeObjectURL(p.src); S.photos=S.photos.filter(x=>x!==p); closePhoto(); say("사진을 삭제했어요."); },
+  sample(v){ if(S.draft.src) URL.revokeObjectURL(S.draft.src); S.draft.src=""; S.draft.art=v; draw(); },
+  "draft-region"(v){ S.draft.region=v; draw(); },
+  voice(v){ keepForm(); S.form.voice=v; draw(); wakeAudio(); chime(v); },
+  "alarm-region"(v){ keepForm(); S.form.region=v; draw(); },
+  soon(){ keepForm(); setAlarm(new Date(Date.now()+5000)); say("5초 뒤에 알람이 울려요."); },
+  "clear-alarm"(){ keepForm(); S.alarm=null; draw(); say("알람을 껐어요."); },
+  "reset-form"(){ S.form=defaults(); S.alarm=null; draw(true); say("알람 설정을 초기화했어요."); },
+  stop(){ stopRing(); },
+  see(){ S.dest=$("ring").dataset.region; if(!$("sheet").hidden) cover($("sheet"),false); S.open=0; stopRing(); go("home"); $("screen").querySelector(".dest").scrollIntoView({block:"center"}); }
+};
+$("phone").addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]"); if(!b||b.disabled) return;
+  const {act,v}=b.dataset, inside=$("screen").contains(b);
+  ACT[act](v);
+  if(inside && !b.isConnected && $("app").contains(document.activeElement)===false && !$("app").inert)
+    $("screen").querySelector(`[data-act="${act}"]${v?`[data-v="${v}"]`:""}`)?.focus({preventScroll:true});
+});
+$("phone").addEventListener("input",e=>{ if(e.target.id==="caption") S.draft.caption=e.target.value; if(e.target.id==="date"||e.target.id==="time") keepForm(); });
+$("phone").addEventListener("change",e=>{
+  if(e.target.id!=="file"||!e.target.files[0]) return;
+  const src=URL.createObjectURL(e.target.files[0]), im=new Image(), mine=S;
+  im.onload=()=>{ if(S!==mine) return; if(S.draft.src) URL.revokeObjectURL(S.draft.src); S.draft.src=src; S.draft.art=""; if(S.tab==="add") draw(); };
+  im.onerror=()=>{ URL.revokeObjectURL(src); if($("add-err")) $("add-err").textContent="이 파일은 사진으로 열 수 없어요. JPG나 PNG 파일을 골라 주세요."; };
+  im.src=src;
+});
+$("phone").addEventListener("submit",e=>{
+  e.preventDefault(); const id=e.target.id;
+  if(id==="comment-form"){ const t=$("comment").value.trim(); if(!t){ say("댓글을 입력해 주세요."); $("comment").focus(); return; }
+    (S.comments[S.open]=S.comments[S.open]||[]).unshift(t); const y=$("sheet").querySelector(".body").scrollTop; drawSheet(); $("sheet").querySelector(".body").scrollTop=Math.max(y,150); $("comment").focus({preventScroll:true}); }
+  if(id==="add-form"){ const d=S.draft, cap=d.caption.trim(), err=t=>{ $("add-err").textContent=t; };
+    if(!d.src&&!d.art) return err("사진을 골라 주세요."); if(!cap){ err("한 줄 설명을 입력해 주세요."); $("caption").focus(); return; }
+    S.photos.push({id:Math.max(0,...S.photos.map(p=>p.id))+1,region:d.region,caption:cap,condition:WEATHER[d.region].condition,likes:0,time:new Date().toISOString(),art:d.art,src:d.src,mine:true});
+    S.region=d.region; S.sort="latest"; S.shown=PAGE; S.draft={region:d.region,art:"",src:"",caption:""}; go("photos"); say(S.region+"에 사진을 등록했어요."); }
+  if(id==="alarm-form"){ keepForm(); const err=t=>{ $("alarm-err").textContent=t; };
+    if(!S.form.date||!S.form.time) return err("날짜와 시간을 모두 골라 주세요.");
+    const at=new Date(S.form.date+"T"+S.form.time+":00"); if(!(at>new Date())) return err("지난 시각이에요. 앞으로 올 시각을 골라 주세요.");
+    setAlarm(at); say("알람을 맞췄어요."); }
+});
+document.addEventListener("keydown",e=>{ if(e.key!=="Escape") return; if(!$("ring").hidden) stopRing(); else if(!$("sheet").hidden) closePhoto(); });
+$("steps").addEventListener("click",e=>{ const b=e.target.closest("[data-step]"); if(!b) return; const i=+b.dataset.step, x=STEPS[i];
+  if(!$("ring").hidden) stopRing(); cover($("splash"),false); cover($("sheet"),false); S.open=0; go(x[0]); step=i; draw(true); if(x[2]) openPhoto(list()[0].id); });
+
+const init = () => { hush(); if(S) [S.draft,...S.photos].forEach(p=>p.src&&URL.revokeObjectURL(p.src)); S=fresh(); S.form=defaults(); step=0; $("toast").textContent="";
+  $("splash").innerHTML = scenery("강남")+`<div class="face"><h2>소셜<br>날씨 앱</h2><p class="age">14세 이상 이용할 수 있어요</p><button type="button" class="btn main" data-act="start">시작하기</button></div>`;
+  $("ring").hidden=$("sheet").hidden=true; cover($("splash"),true); draw(true); };
+$("screen").addEventListener("scroll",()=>$("status").classList.toggle("on",$("screen").scrollTop>12));
+$("restart").addEventListener("click",init);
+const tick = () => { $("now").textContent=hm(new Date()); if(S.alarm&&Date.now()>=S.alarm.at) ringNow(S.alarm); };
+init(); tick(); setInterval(tick,500);
+}
+</script>
+</body>
+</html>
